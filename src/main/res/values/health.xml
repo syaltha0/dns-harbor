@@ -26,7 +26,7 @@
     <string name="wifi_on_help">Connects Tailscale when you join a Wi-Fi network that is not on the list.</string>
     <string name="auto_title">Automation</string>
     <string name="auto_help">Lets Tasker or MacroDroid start and end breaks. Other apps cannot use it without your key.</string>
-    <string name="auto_actions">Send a broadcast to app.dnsnobeti with one of these actions:\n\napp.dnsnobeti.action.BREAK\napp.dnsnobeti.action.DISCONNECT\napp.dnsnobeti.action.CONNECT\n\nExtras: key (required), minutes (optional, for BREAK)</string>
+    <string name="auto_actions">Send a broadcast to app.dnsnobeti with one of these actions:\n\napp.dnsnobeti.action.BREAK\napp.dnsnobeti.action.DISCONNECT\napp.dnsnobeti.action.CONNECT\n\nExtras: key (required), minutes (optional, for BREAK and CONNECT)</string>
     <string name="auto_copy">Copy key</string>
     <string name="auto_copied">Key copied</string>
     <string name="auto_renew">Replace key</string>

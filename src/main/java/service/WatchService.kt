@@ -13,6 +13,9 @@ import android.os.SystemClock
 
 fun Context.startWatch() = startForegroundService(Intent(this, WatchService::class.java))
 
+/** When to repeat the DNS setting after Tailscale connects. See [PrivateDns.remind]. */
+private val REMINDERS = longArrayOf(1_000, 3_000, 8_000)
+
 /** Commands that ask Tailscale to disconnect. */
 private val breakCommands =
     setOf("break", "disconnect", "stuck", "appbreak", "wifibreak", "restart")
@@ -34,9 +37,12 @@ class WatchService : Service() {
     private val dns by lazy { PrivateDns(this) }
     private val notice by lazy { StatusNotice(this) }
     private val timer by lazy { ReturnTimer(this) }
-    private val guard by lazy { Guard(this, handler) { refresh(it) } }
+    private val guard by lazy { Guard(this, handler, { dns.remind() }) { refresh(it) } }
     private val watch = NetworkWatch { queue() }
     private val update = Runnable { refresh() }
+    private val remindTask = Runnable {
+        if (prefs.getString("path", "") == Route.TAIL.name) dns.remind()
+    }
 
     /** What the notification and the widget show, so they are only redrawn after a change. */
     private var shown = ""
@@ -69,6 +75,7 @@ class WatchService : Service() {
         super.onCreate()
         Journal.add(this, Kind.APP, "Monitor started")
         forgetEarlierBoot()
+        upgradeSettings(this)
         notice.createChannel()
         startForeground(StatusNotice.ID, notice.build(getString(R.string.label_checking_network)))
         cm.registerDefaultNetworkCallback(watch, handler)
@@ -98,6 +105,7 @@ class WatchService : Service() {
             "now" -> prefs.edit().putLong("due", now).apply()
             "later" -> prefs.edit().putLong("due", postpone(prefs.getLong("due", 0), now)).apply()
             "reset" -> prefs.edit().remove("due").apply()
+            "visit" -> prefs.edit().remove("strikes").remove("bounce").apply()
             "break",
             "connect",
             "disconnect" -> {
@@ -107,7 +115,7 @@ class WatchService : Service() {
                 edit.apply()
             }
         }
-        refresh(command)
+        refresh(command, i?.getIntExtra("minutes", 0) ?: 0)
         guard.reload()
         return START_STICKY
     }
@@ -197,9 +205,15 @@ class WatchService : Service() {
         )
     }
 
-    private fun refresh(command: String = "") {
+    private fun refresh(request: String = "", minutes: Int = 0) {
         if (!prefs.getBoolean("enabled", false)) return
         val now = SystemClock.elapsedRealtime()
+        val visit = visitEnd(prefs.getLong("visitEnd", 0), request, minutes, now)
+        val over = visit in 1..now
+        prefs.edit().putLong("visitEnd", if (over) 0L else visit).apply()
+        if (request == "visit") Journal.add(this, Kind.VPN, "Timed connection · $minutes min")
+        // The end of a timed connection is the same as turning Tailscale off by hand.
+        val command = if (over) "disconnect" else if (request == "visit") "connect" else request
         val net = readNetwork()
         val installed = net.hasTailscale
         if (spare != Spare.MAIN && now - spareAt > SPARE_MEMORY && net.vpn) spare = Spare.MAIN
@@ -253,11 +267,17 @@ class WatchService : Service() {
             // One quick retry, then the normal delay.
             if (plan.bounce && prefs.getBoolean("auto", true)) prefs.edit().remove("bounce").apply()
         }
+        if (path == Route.TAIL && previous != Route.TAIL.name) {
+            handler.removeCallbacks(remindTask)
+            for (delay in REMINDERS) handler.postDelayed(remindTask, delay)
+        }
         save(status, path, previous, due, now, net.vpn)
 
-        timer.set(due, now, held && !wasHeld)
+        val end = prefs.getLong("visitEnd", 0)
+        timer.set(due, end, now, held && !wasHeld)
         handler.removeCallbacks(update)
-        if (due > now) handler.postDelayed(update, due - now)
+        val next = listOf(due, end).filter { it > now }.minOrNull()
+        if (next != null) handler.postDelayed(update, next - now)
         if (plan.connect && !plan.auto) handler.postDelayed(update, 4_000)
         show(status, path, due, held, plan)
         guard.changed(path, health, server)
@@ -435,7 +455,8 @@ class WatchService : Service() {
     private fun show(status: Status, path: Route, due: Long, held: Boolean, plan: Plan) {
         val auto = prefs.getBoolean("auto", true)
         val ready = canChangeDns(this)
-        val look = "$status:$path:$due:$held:${plan.inApp}:${plan.onWifi}:$auto:$ready"
+        val look =
+            "$status:$path:$due:$held:${plan.inApp}:${plan.onWifi}:$auto:$ready:${prefs.getLong("visitEnd", 0)}"
         if (look == shown) return
         shown = look
         val away = path == Route.PRIVATE || path == Route.HOME

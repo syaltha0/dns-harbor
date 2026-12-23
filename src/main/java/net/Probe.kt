@@ -6,6 +6,7 @@ import android.net.DnsResolver
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.system.ErrnoException
 import android.system.OsConstants
 import java.net.Inet6Address
@@ -22,16 +23,7 @@ enum class Verdict {
     UNKNOWN,
 }
 
-/** Fixed public telemetry hosts. The check resolves them and never connects to them. */
-val telemetryHosts =
-    listOf(
-        "firebaselogging.googleapis.com",
-        "firebaselogging-pa.googleapis.com",
-        "app-measurement.com",
-        "tracking.miui.com",
-        "data.mistat.xiaomi.com",
-        "sdkconfig.ad.xiaomi.com",
-    )
+val deviceTelemetry by lazy { telemetryHosts(android.os.Build.MANUFACTURER.orEmpty()) }
 
 const val MAX_TEST_HOSTS = 10
 
@@ -64,6 +56,12 @@ fun checkResult(control: Verdict, results: Map<String, Verdict>): Map<String, Ve
 fun encodeResult(results: Map<String, Verdict>) =
     results.entries.joinToString(";") { "${it.key}=${it.value}" }
 
+fun decodePairs(value: String): Map<String, String> =
+    value
+        .split(';')
+        .filter { '=' in it }
+        .associate { it.substringBefore('=') to it.substringAfter('=') }
+
 fun decodeResult(value: String): Map<String, Verdict> =
     value
         .split(';')
@@ -93,10 +91,13 @@ object Probe {
             return
         }
         val cancel = CancellationSignal()
+        val start = SystemClock.elapsedRealtime()
         var open = true
         fun finish(reply: Reply) {
             if (!open) return
             open = false
+            if (host == CONTROL_HOST && reply.verdict == Verdict.LEAK)
+                latency = SystemClock.elapsedRealtime() - start
             done(reply)
         }
         main.postDelayed(
@@ -133,29 +134,90 @@ object Probe {
             .onFailure { finish(Reply(Verdict.UNKNOWN, local = true)) }
     }
 
+    /** Milliseconds of the last answered control lookup, or null before the first one. */
+    @Volatile
+    var latency: Long? = null
+        private set
+
     fun protection(context: Context, done: (Map<String, Verdict>) -> Unit) {
         val c = context.applicationContext
-        val found = mutableMapOf<String, Verdict>()
-        val hosts = telemetryHosts + c.testHosts().sorted()
+        val found = mutableMapOf<String, Reply>()
+        val hosts = (deviceTelemetry + c.testHosts().sorted()).distinct()
         val all = (hosts + CONTROL_HOST).distinct()
         for (host in all) lookup(c, host) { reply ->
-            found[host] = reply.verdict
-            if (found.size == all.size) {
-                val control = found.getValue(CONTROL_HOST)
-                val results = checkResult(control, hosts.associateWith(found::getValue))
-                c.prefs
-                    .edit()
-                    .putString("guardResult", encodeResult(results))
-                    .putLong("guardAt", System.currentTimeMillis())
-                    .apply()
-                val count = results.values.groupingBy { it }.eachCount()
-                val leaks = count[Verdict.LEAK] ?: 0
-                Journal.add(
-                    c,
-                    if (leaks > 0) Kind.ERROR else Kind.DNS,
-                    "Protection check · blocked=${count[Verdict.BLOCKED] ?: 0} leaks=$leaks unknown=${count[Verdict.UNKNOWN] ?: 0}",
-                )
+            found[host] = reply
+            if (found.size < all.size) return@lookup
+            val control = found.getValue(CONTROL_HOST).verdict
+            val results = checkResult(control, hosts.associateWith { found.getValue(it).verdict })
+            val leaks = results.filterValues { it == Verdict.LEAK }.keys
+            fun finish(cause: LeakCause?) {
+                val used =
+                    leaks.associateWith { host ->
+                        val answer = found.getValue(host).answers.first { !sinkhole(it) }
+                        answer.hostAddress.orEmpty()
+                    }
+                save(c, results, used, cause)
                 done(results)
+            }
+            if (leaks.isEmpty()) finish(null)
+            else
+                io.execute {
+                    val direct = DirectDns(c)
+                    val cause = leakCause(leaks.take(3).map(direct::ask))
+                    main.post { finish(cause) }
+                }
+        }
+    }
+
+    private fun save(
+        c: Context,
+        results: Map<String, Verdict>,
+        used: Map<String, String>,
+        cause: LeakCause?,
+    ) {
+        c.prefs
+            .edit()
+            .putString("guardResult", encodeResult(results))
+            .putString("guardUsed", used.entries.joinToString(";") { "${it.key}=${it.value}" })
+            .putString("guardCause", cause?.name)
+            .putString("guardPath", c.prefs.getString("path", null))
+            .putLong("guardAt", System.currentTimeMillis())
+            .apply()
+        val count = results.values.groupingBy { it }.eachCount()
+        val leaks = used.size
+        Journal.add(
+            c,
+            if (leaks > 0) Kind.ERROR else Kind.DNS,
+            "Protection check · blocked=${count[Verdict.BLOCKED] ?: 0} leaks=$leaks unknown=${count[Verdict.UNKNOWN] ?: 0}",
+        )
+        if (cause == LeakCause.DEVICE) Journal.add(c, Kind.ERROR, "Device bypassed the DNS server")
+    }
+
+    /** One address, as the device sees it and as the DNS server answers it. */
+    class Lookup(
+        val verdict: Verdict,
+        val addresses: List<String>,
+        val time: Long,
+        val direct: Verdict,
+    )
+
+    fun address(context: Context, host: String, done: (Lookup) -> Unit) {
+        val c = context.applicationContext
+        val start = SystemClock.elapsedRealtime()
+        lookup(c, host) { reply ->
+            val time = SystemClock.elapsedRealtime() - start
+            io.execute {
+                val direct = DirectDns(c).ask(host)
+                main.post {
+                    done(
+                        Lookup(
+                            reply.verdict,
+                            reply.answers.mapNotNull { it.hostAddress },
+                            time,
+                            direct,
+                        )
+                    )
+                }
             }
         }
     }

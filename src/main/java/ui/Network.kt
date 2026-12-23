@@ -31,6 +31,7 @@ internal fun MainActivity.diagnostics() {
     val base = field(info, getString(R.string.base_link))
     val tunnel = field(info, getString(R.string.route_vpn))
     val provider = field(info, "DNS")
+    val speed = field(info, getString(R.string.dns_time))
     val session = field(info, getString(R.string.route_time))
     val details = column()
     info.add(details)
@@ -160,6 +161,7 @@ internal fun MainActivity.diagnostics() {
                     waiting -> getString(R.string.label_waiting)
                     else -> getString(R.string.label_system_settings)
                 }
+            speed.text = Probe.latency?.let { getString(R.string.milliseconds, it) } ?: "—"
             val start = prefs.getLong("routeSince", 0L)
             session.text =
                 if (enabled() && net != null && start in 1..now)

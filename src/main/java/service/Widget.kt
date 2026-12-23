@@ -27,8 +27,9 @@ class HarborWidget : AppWidgetProvider() {
             val p = c.prefs
             val path = p.getString("path", "").orEmpty()
             val ready = p.getBoolean("enabled", false) && canChangeDns(c)
-            val left = p.getLong("due", 0) - SystemClock.elapsedRealtime()
             val away = path == Route.PRIVATE.name || path == Route.HOME.name
+            val until = p.getLong(if (away) "due" else "visitEnd", 0)
+            val left = until - SystemClock.elapsedRealtime()
             val action =
                 when {
                     !ready -> null
@@ -76,11 +77,11 @@ class HarborWidget : AppWidgetProvider() {
                             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                         ),
                 )
-                val counting = ready && away && left > 0
+                val counting = ready && (away || path == Route.TAIL.name) && left > 0
                 setViewVisibility(R.id.widget_timer, if (counting) View.VISIBLE else View.GONE)
                 if (counting) {
                     setChronometerCountDown(R.id.widget_timer, true)
-                    setChronometer(R.id.widget_timer, p.getLong("due", 0), null, true)
+                    setChronometer(R.id.widget_timer, until, null, true)
                 }
             }
         }

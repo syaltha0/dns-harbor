@@ -9,7 +9,7 @@
     <string name="stuck_title">Tailscale yanıt vermedi</string>
     <string name="stuck_body">Özel DNS’e geçildi. Tailscale %1$d dk sonra yeniden denenecek.</string>
     <string name="check_title">Koruma testi</string>
-    <string name="check_help">Bilinen Google ve Xiaomi telemetri adreslerini ve senin eklediklerini sorgular, DNS sunucunun bunları engelleyip engellemediğini gösterir.</string>
+    <string name="check_help">Google’ın ve cihazını üreten markanın telemetri adreslerini, bir de senin eklediklerini sorgular. DNS sunucunun bunları engelleyip engellemediğini gösterir.</string>
     <string name="check_ok">%1$d adresin tümü engelleniyor</string>
     <string name="check_leak">%2$d adresten %1$d tanesi engellenmiyor</string>
     <string name="check_unknown">Test tamamlanamadı</string>

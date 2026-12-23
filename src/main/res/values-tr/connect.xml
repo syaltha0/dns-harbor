@@ -1,0 +1,23 @@
+<resources>
+    <string name="visit_start">Süreli bağlan</string>
+    <string name="visit_title">Süreli bağlantı</string>
+    <string name="visit_help">Tailscale şimdi bağlanır, süre dolunca yeniden kapanır.</string>
+    <string name="visit_hint">Süre bitince Tailscale kapanır.</string>
+    <string name="visit_keep">Bağlı kal</string>
+    <string name="visit_stop">Şimdi kapat</string>
+    <string name="log_visit">Süreli bağlantı başladı</string>
+    <string name="log_visit_timer">Bağlantının bitişi planlandı</string>
+    <string name="log_bypass">Cihaz engeli atladı</string>
+    <string name="alert_leak_device">DNS sunucun bunları engelliyor, ancak bu cihaz yanıtı başka bir yerden alıyor. Ayrıntılar Ağ ekranında.</string>
+    <string name="cause_device">DNS sunucun bunu engelliyor, ancak cihaz başka bir yanıt kullanıyor. Wi-Fi ayarlarına filtreleyen bir DNS yazmak ya da özel DNS ile mola vermek işe yarayabilir.</string>
+    <string name="cause_server">Bu adresleri DNS sunucun kendisi çözdü. Engellensin istiyorsan sunucunun engelleme listesine ekle.</string>
+    <string name="lookup_title">Adres sorgula</string>
+    <string name="lookup_help">Şu anki bağlantının bir adresi engelleyip engellemediğini gör. Adres açılmaz ve kaydedilmez.</string>
+    <string name="lookup_run">Sorgula</string>
+    <string name="lookup_blocked">%1$s engelleniyor</string>
+    <string name="lookup_open">%1$s engellenmiyor</string>
+    <string name="lookup_failed">DNS sunucusu yanıt vermedi</string>
+    <string name="lookup_time">%1$d ms içinde yanıtlandı</string>
+    <string name="dns_time">DNS yanıt süresi</string>
+    <string name="milliseconds">%1$d ms</string>
+</resources>

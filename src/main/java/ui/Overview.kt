@@ -50,6 +50,7 @@ internal fun MainActivity.dashboard() {
                 }
 
                 "network" -> switchPage(3)
+                "keep" -> watch("connect")
                 "break",
                 "connect" -> watch(command)
             }
@@ -103,8 +104,22 @@ internal fun MainActivity.dashboard() {
     body.add(controls, 14)
     val stop = button(getString(R.string.stay_off)) { watch("disconnect") }
     body.add(stop, 8)
+    val visit =
+        button(getString(R.string.visit_start)) {
+            durationSheet(
+                prefs.getInt("visitMinutes", 30),
+                R.string.visit_title,
+                R.string.visit_help,
+                R.string.label_connect_now,
+            ) {
+                prefs.edit().putInt("visitMinutes", it).apply()
+                watch("visit", it)
+            }
+        }
+    body.add(visit, 8)
     updateNotice(body)
     healthNotice(body)
+    val leaks = leakNotice(body)
     val meter = if (pref("homeTraffic")) traffic(true) else null
     val cm = getSystemService(android.net.ConnectivityManager::class.java)!!
     refresh = {
@@ -112,6 +127,10 @@ internal fun MainActivity.dashboard() {
         val status = Status.of(prefs.getString("state", null))
         val state = getString(status?.text ?: R.string.label_checking_network)
         val left = remainingSeconds(prefs.getLong("due", 0), SystemClock.elapsedRealtime())
+        val visitLeft =
+            if (path == "TAIL" && enabled())
+                remainingSeconds(prefs.getLong("visitEnd", 0), SystemClock.elapsedRealtime())
+            else 0L
         val held = pref("stayOff", false)
         val forApp = pref("appBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
         val calm = pref("wifiBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
@@ -148,9 +167,10 @@ internal fun MainActivity.dashboard() {
         dot.background.setTint(
             if (healthy) accent else if (!enabled()) muted else 0xffc58439.toInt()
         )
-        timer.visibility = if (counting) View.VISIBLE else View.GONE
-        later.visibility = timer.visibility
-        if (counting) timer.text = String.format(Locale.ROOT, "%02d:%02d", left / 60, left % 60)
+        later.visibility = if (counting) View.VISIBLE else View.GONE
+        val shown = if (counting) left else visitLeft
+        timer.visibility = if (shown > 0) View.VISIBLE else View.GONE
+        timer.text = String.format(Locale.ROOT, "%02d:%02d", shown / 60, shown % 60)
         hint.text =
             when {
                 prefs.getBoolean("restoreFailed", false) ->
@@ -163,6 +183,7 @@ internal fun MainActivity.dashboard() {
                 forApp -> getString(R.string.app_break_hint)
                 calm -> getString(R.string.wifi_break_hint)
                 counting -> getString(R.string.label_tailscale_will_reconnect_when_the_timer)
+                visitLeft > 0 -> getString(R.string.visit_hint)
                 path == "TAIL" -> getString(R.string.label_private_dns_takes_over_during_a)
                 path == "OTHER" -> getString(R.string.label_this_vpn_will_stay_connected)
                 path == "HOME" -> getString(R.string.label_keeping_the_dns_settings_from_this)
@@ -173,6 +194,7 @@ internal fun MainActivity.dashboard() {
                 manual -> "manual"
                 !ready -> "setup"
                 !enabled() -> "enable"
+                visitLeft > 0 -> "keep"
                 path == "TAIL" -> if (pref("auto")) "break" else "disconnect"
                 path in listOf("PRIVATE", "HOME") && status != Status.NOT_INSTALLED -> "connect"
                 else -> "network"
@@ -186,13 +208,22 @@ internal fun MainActivity.dashboard() {
                 "break" -> getString(R.string.duration, minutes)
 
                 "connect" -> getString(R.string.label_connect_now)
+                "keep" -> getString(R.string.visit_keep)
                 else -> getString(R.string.label_check_connection)
             }
         choose.visibility = if (command == "break" && pref("shortcuts")) View.VISIBLE else View.GONE
-        stop.visibility = if (command == "break" || counting) View.VISIBLE else View.GONE
-        stop.text = getString(if (counting) R.string.cancel_return else R.string.stay_off)
+        stop.visibility =
+            if (command == "break" || command == "keep" || counting) View.VISIBLE else View.GONE
+        visit.visibility = if (paused && command == "connect") View.VISIBLE else View.GONE
+        stop.text =
+            getString(
+                if (counting) R.string.cancel_return
+                else if (command == "keep") R.string.visit_stop else R.string.stay_off
+            )
         hint.visibility =
-            if (paused || forApp || calm || pref("hints") || !healthy) View.VISIBLE else View.GONE
+            if (paused || forApp || calm || visitLeft > 0 || pref("hints") || !healthy) View.VISIBLE
+            else View.GONE
+        leaks()
         meter?.invoke()
     }
 }

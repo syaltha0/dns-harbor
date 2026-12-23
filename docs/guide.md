@@ -13,6 +13,7 @@
 | Another VPN | Left alone | Waits until that VPN disconnects |
 
 - **Turn off until I reconnect** cancels the timer. The choice survives restarts and network changes.
+- **Connect for a while** appears when Tailscale is off until you reconnect. Tailscale connects for the time you choose and turns off again. **Stay connected** cancels the end.
 - **Breaks for apps** need Android usage access. Tailscale returns 15 seconds after you leave the app. Detection takes a few seconds.
 - **Wi-Fi rules** turn Tailscale off on the networks you choose and request a reconnect 15 seconds after you leave. You can also turn it on for every other network. Reconnecting by hand is respected until you leave that network.
 - The app asks Tailscale to reconnect. It cannot force the VPN if Android blocks background work or Tailscale needs a sign-in.
@@ -37,9 +38,11 @@ Notifications, exact alarms, usage access and location are optional. Location is
 
 ## Protection
 
-- The **protection check** looks up six Google and Xiaomi telemetry hostnames and up to ten of your own. It never connects to them.
-- **Alerts** appear when private DNS does not connect within 45 seconds or an address is not blocked. The same connection is checked at most once every ten minutes.
-- A **stalled tunnel** is often what Tailscale calls "DNS unavailable". While the screen is on, the app looks every 30 seconds, and within seconds after the network changes or the screen turns on. After two unanswered lookups it turns Tailscale off and on. If two restarts in ten minutes do not help, it takes a break on private DNS. Each failed return doubles that break, up to one hour or your saved duration, whichever is longer.
+- The **protection check** looks up telemetry hostnames of Google and of the device maker (Xiaomi, Huawei, Samsung, OPPO and OnePlus), and up to ten of your own. It never connects to them.
+- When an address is not blocked, the app shows the answer the device used and asks your DNS server directly as well. If the server blocks the address, the **device takes answers from somewhere else**, for example from the DNS server of the Wi-Fi network. Otherwise the server's own filter lets it through.
+- **Look up an address** on the Network page does the same for any hostname.
+- **Alerts** appear when private DNS does not connect within 45 seconds or an address is not blocked. The same connection is checked at most once every ten minutes. A notification for the same addresses is repeated after a week at the earliest. Until then a line on Home shows the last result.
+- A **stalled tunnel** is often what Tailscale calls "DNS unavailable". While the screen is on, the app looks every 30 seconds, and within seconds after the network changes or the screen turns on. After connecting, a tunnel has 30 seconds for its first answer. After two unanswered lookups the app turns Tailscale off and on. If two restarts in ten minutes do not help, it takes a break on private DNS. Each failed return doubles that break, up to one hour or your saved duration, whichever is longer.
 
 - A **backup server** takes over when the main one does not respond for 25 seconds. The main server is tested every five minutes and used again when it answers. Choose a backup that filters too.
 - A **watchdog** looks every 15 minutes whether protection is running and restarts it. If Android refuses, you get a notification.
@@ -69,7 +72,7 @@ Turn on **Rules → Automation** and copy the key. Then let Tasker, MacroDroid o
 | --- | --- |
 | `app.dnsnobeti.action.BREAK` | Starts a break. Add `minutes` (1–120) for a different length. |
 | `app.dnsnobeti.action.DISCONNECT` | Turns Tailscale off until you reconnect |
-| `app.dnsnobeti.action.CONNECT` | Ends the break |
+| `app.dnsnobeti.action.CONNECT` | Ends the break. Add `minutes` (1–120) to turn Tailscale off again after that time. |
 
 Every request needs the extra `key`. Requests without it are ignored.
 
@@ -90,7 +93,7 @@ The traffic chart reads Android's counters once per second while the app is open
 
 | Request | When | Turn it off |
 | --- | --- | --- |
-| Lookups for the protection check and `example.com` | After a connection or server change, and when you tap **Run check** | **Rules → Protection alerts** stops the automatic ones |
+| Lookups for the protection check and `example.com`. For an address that is not blocked, the same question goes to your DNS server directly. | After a connection or server change, and when you tap **Run check** | **Rules → Protection alerts** stops the automatic ones |
 | Lookup of `example.com`, and every fourth time a TCP connection to port 443 without data | Every 30 seconds while Tailscale is connected and the screen is on | **Rules → Repair Tailscale when it stalls** |
 | Latest release from `api.github.com`, without identifiers | Once a day | **Settings → About → Check for updates** |
 | The new version from GitHub | When you tap **Download and install** | — |
@@ -104,6 +107,8 @@ When a new release is published, a notification and a line on Home open the upda
 ## Troubleshooting
 
 - **DNS stops working on one network.** It may block DNS-over-TLS on TCP 853. Turn off switching in Rules. The app does not fall back to another resolver on its own.
+- **Tailscale is connected but no website opens.** Android 12 can keep using the private DNS server of the break after it was turned off. The app repeats the setting after every connection to prevent this. If it still happens, turn on **Repair Tailscale when it stalls**.
+- **Do not turn on Private DNS yourself while Tailscale is connected.** Without an exit node, Android then has no route to the DNS server.
 - **Tailscale is shown as another VPN.** Keep Tailscale DNS enabled so the app can recognize it.
 - **The timer runs late.** Check exact alarms, battery restrictions and auto-start settings.
 - **An internal hostname stops resolving.** Check whether Private DNS was already set before the first break. The app restores that choice.

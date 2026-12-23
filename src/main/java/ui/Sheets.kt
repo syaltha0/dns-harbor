@@ -67,8 +67,14 @@ internal fun MainActivity.sheet(title: String, content: (LinearLayout, Dialog) -
 
 internal fun MainActivity.sheetWidth() = minOf(resources.displayMetrics.widthPixels, dp(540))
 
-internal fun MainActivity.durationSheet(current: Int, onSave: (Int) -> Unit) {
-    sheet(R.string.break_duration) { box, dialog ->
+internal fun MainActivity.durationSheet(
+    current: Int,
+    title: Int = R.string.break_duration,
+    help: Int = R.string.duration_help,
+    action: Int = R.string.label_save,
+    onSave: (Int) -> Unit,
+) {
+    sheet(title) { box, dialog ->
         var value = current.coerceIn(1, 120)
         val picker = column(14)
         picker.background = surface(tint(accent, 16), 19)
@@ -84,7 +90,7 @@ internal fun MainActivity.durationSheet(current: Int, onSave: (Int) -> Unit) {
                 min = 1
                 max = 120
                 progress = value
-                contentDescription = getString(R.string.break_duration)
+                contentDescription = getString(title)
                 sliderStyle(this)
             }
         val minus = button("−") { slider.progress = value - 1 }
@@ -139,9 +145,9 @@ internal fun MainActivity.durationSheet(current: Int, onSave: (Int) -> Unit) {
             }
         )
         select(value)
-        box.label(getString(R.string.duration_help), 13, muted, 14)
+        box.label(getString(help), 13, muted, 14)
         box.add(
-            button(getString(R.string.label_save), true) {
+            button(getString(action), true) {
                 dialog.dismiss()
                 onSave(value)
             },

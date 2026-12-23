@@ -43,15 +43,31 @@ internal fun MainActivity.protectionPanel() {
             }
         summary.text = getString(R.string.check_when, message, time)
         summary.setTextColor(if (leaks > 0) errorTone else if (unknown > 0) muted else accent)
+        if (leaks > 0) {
+            val cause =
+                when (prefs.getString("guardCause", null)) {
+                    LeakCause.DEVICE.name -> R.string.cause_device
+                    LeakCause.SERVER.name -> R.string.cause_server
+                    else -> null
+                }
+            if (cause != null) {
+                rows.label(getString(cause), 14, ink, 4)
+                rows.line()
+            }
+        }
+        val used = decodePairs(prefs.getString("guardUsed", "").orEmpty())
         for ((host, verdict) in results) {
             val line = row()
             line.minimumHeight = dp(38)
-            line.weight(
+            val names = column()
+            names.add(
                 text(host, 13, ink).apply {
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                 }
             )
+            used[host]?.let { names.add(text(it, 12, muted)) }
+            line.weight(names)
             val label =
                 when (verdict) {
                     Verdict.BLOCKED -> R.string.label_blocked
@@ -83,7 +99,9 @@ internal fun MainActivity.protectionPanel() {
             }
         }
     box.add(run, 8)
-    box.add(
+    val pair = grid()
+    pair.weight(button(getString(R.string.lookup_title)) { lookupSheet() })
+    pair.weight(
         button(getString(R.string.hosts_title)) {
             testHostSheet {
                 // Results for the previous list would be misleading.
@@ -93,7 +111,31 @@ internal fun MainActivity.protectionPanel() {
         },
         8,
     )
+    box.add(pair, 8)
     show()
+}
+
+/** Stays on Home until a check passes, so the notification does not have to repeat. */
+internal fun MainActivity.leakNotice(into: LinearLayout): () -> Unit {
+    val place = column()
+    into.add(place)
+    var shown = ""
+    return {
+        val results = decodeResult(prefs.getString("guardResult", "").orEmpty())
+        val leaks = results.values.count { it == Verdict.LEAK }
+        val age = System.currentTimeMillis() - prefs.getLong("guardAt", 0)
+        // A result says nothing about a different connection.
+        val current = prefs.getString("guardPath", "") == prefs.getString("path", null)
+        val wanted = enabled() && pref("leakAlert") && current && age in 0..DateUtils.DAY_IN_MILLIS
+        val message =
+            if (wanted && leaks > 0) getString(R.string.check_leak, leaks, results.size) else ""
+        if (message != shown) {
+            shown = message
+            place.removeAllViews()
+            if (message.isNotEmpty())
+                noticeLine(place, "alert", message, errorTone) { switchPage(3) }
+        }
+    }
 }
 
 internal fun MainActivity.backgroundAllowed() =

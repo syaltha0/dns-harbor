@@ -10,7 +10,7 @@
     <string name="week_alerts">Alerts</string>
     <string name="week_checks">Checks passed</string>
     <string name="week_bars">Breaks per day, oldest first: %1$s</string>
-    <string name="hosts_title">Your test addresses</string>
+    <string name="hosts_title">My test addresses</string>
     <string name="hosts_help">Add up to %1$d hostnames that your DNS should block. The check looks them up and never connects to them.</string>
     <string name="hosts_add">Add</string>
     <string name="hosts_remove">Remove %1$s</string>

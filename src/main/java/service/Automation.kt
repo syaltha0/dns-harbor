@@ -39,10 +39,11 @@ class AutomationReceiver : BroadcastReceiver() {
         val p = c.prefs
         if (!p.getBoolean("automation", false) || !p.getBoolean("enabled", false)) return
         if (!sameKey(p.getString("automationKey", null), i.getStringExtra("key"))) return
-        val command = automationCommand(i.action) ?: return
+        val asked = automationCommand(i.action) ?: return
         // Automation apps often send numbers as text.
         @Suppress("DEPRECATION")
         val minutes = i.extras?.get("minutes")?.toString()?.trim()?.toIntOrNull() ?: 0
+        val command = if (asked == "connect" && minutes in 1..120) "visit" else asked
         val request =
             Intent(c, WatchService::class.java).setAction(command).putExtra("minutes", minutes)
         Journal.add(c, Kind.APP, "Automation · $command")

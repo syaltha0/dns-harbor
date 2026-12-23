@@ -16,6 +16,12 @@ private const val APP_INTERVAL = 2_500L
 private const val DNS_GRACE = 45_000L
 private const val CHECK_INTERVAL = 600_000L
 
+/**
+ * A relayed tunnel can take this long before its first answer. Restarting it earlier only starts
+ * over.
+ */
+private const val TUNNEL_PATIENCE = 30_000L
+
 fun Context.usageAllowed(): Boolean =
     getSystemService(AppOpsManager::class.java)!!.unsafeCheckOpNoThrow(
         AppOpsManager.OPSTR_GET_USAGE_STATS,
@@ -40,6 +46,7 @@ fun Context.breakApps(): Set<String> = prefs.getStringSet("breakApps", emptySet(
 internal class Guard(
     private val c: Context,
     private val handler: Handler,
+    private val remind: () -> Unit,
     private val command: (String) -> Unit,
 ) {
     private val cm = c.getSystemService(ConnectivityManager::class.java)!!
@@ -55,6 +62,8 @@ internal class Guard(
     private var dnsFailures = 0
     private var routeFailures = 0
     private var looks = 0
+    private var tunnelSince = 0L
+    private var answered = false
     private val restarts = mutableListOf<Long>()
     /** Last completed check for each route and DNS server. */
     private val checked = mutableMapOf<String, Long>()
@@ -202,6 +211,8 @@ internal class Guard(
             routeFailures = 0
             handler.removeCallbacks(tunnelTask)
             if (next == Route.TAIL) {
+                tunnelSince = SystemClock.elapsedRealtime()
+                answered = false
                 notify.cancel(4)
                 handler.postDelayed(tunnelTask, TUNNEL_SETTLE)
                 if (front && !dismissed) handler.post { command("appbreak") }
@@ -271,16 +282,21 @@ internal class Guard(
             val leaks = results.filterValues { it == Verdict.LEAK }.keys
             if (leaks.isEmpty()) {
                 notify.cancel(3)
-                if (results.values.all { it == Verdict.BLOCKED })
-                    c.prefs.edit().remove("leakSeen").apply()
             } else {
-                val seen = c.prefs.getStringSet("leakSeen", emptySet()).orEmpty()
-                if (!seen.containsAll(leaks)) {
-                    c.prefs.edit().putStringSet("leakSeen", seen + leaks).apply()
+                val p = c.prefs
+                val seen = p.getStringSet("leakSeen", emptySet()).orEmpty()
+                val wall = System.currentTimeMillis()
+                if (shouldTellLeak(leaks, seen, p.getLong("leakToldAt", 0), wall)) {
+                    p.edit()
+                        .putStringSet("leakSeen", seen + leaks)
+                        .putLong("leakToldAt", wall)
+                        .apply()
+                    val device = p.getString("guardCause", null) == LeakCause.DEVICE.name
                     alert(
                         3,
                         R.string.alert_leak,
-                        c.getString(R.string.alert_leak_body, leaks.size, results.size),
+                        if (device) c.getString(R.string.alert_leak_device)
+                        else c.getString(R.string.alert_leak_body, leaks.size, results.size),
                     )
                 }
             }
@@ -312,15 +328,20 @@ internal class Guard(
             if (token != epoch) return@tunnel
             when (found) {
                 Reach.OK -> {
+                    answered = true
                     dnsFailures = 0
                     if (deep) routeFailures = 0
                     if (c.prefs.contains("strikes")) c.prefs.edit().remove("strikes").apply()
                 }
-                Reach.DNS -> dnsFailures++
+                Reach.DNS -> {
+                    // Rule out a stale setting in Android before blaming the tunnel.
+                    if (dnsFailures++ == 0) remind()
+                }
                 Reach.ROUTE -> routeFailures++
                 Reach.LOCAL -> {}
             }
-            val broken = dnsFailures >= 2 || routeFailures >= 3
+            val early = SystemClock.elapsedRealtime() - tunnelSince < TUNNEL_PATIENCE
+            val broken = (answered || !early) && (dnsFailures >= 2 || routeFailures >= 3)
             val again = !broken && (found == Reach.DNS || found == Reach.ROUTE)
             handler.removeCallbacks(tunnelTask)
             handler.postDelayed(tunnelTask, if (again) TUNNEL_RETRY else TUNNEL_INTERVAL)

@@ -130,9 +130,13 @@ class MainActivity : Activity() {
         checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
             PackageManager.PERMISSION_GRANTED
 
-    internal fun watch(action: String = "") {
+    internal fun watch(action: String = "", minutes: Int = 0) {
         runCatching {
-                startForegroundService(Intent(this, WatchService::class.java).setAction(action))
+                startForegroundService(
+                    Intent(this, WatchService::class.java)
+                        .setAction(action)
+                        .putExtra("minutes", minutes)
+                )
             }
             .onFailure {
                 Journal.add(this, Kind.ERROR, "Service start: ${it.javaClass.simpleName}")
@@ -549,6 +553,7 @@ class MainActivity : Activity() {
         previousPage = b?.getInt("previousPage") ?: 0
         settingsSection = b?.getInt("settingsSection") ?: -1
         step = b?.getInt("step") ?: 0
+        upgradeSettings(this)
         if (!prefs.contains("onboarded") && prefs.contains("enabled") && prefs.contains("host"))
             prefs.edit().putBoolean("onboarded", true).apply()
     }

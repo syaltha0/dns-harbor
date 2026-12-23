@@ -9,7 +9,7 @@
     <string name="stuck_title">Tailscale stopped responding</string>
     <string name="stuck_body">Switched to private DNS. Tailscale will be tried again in %1$d min.</string>
     <string name="check_title">Protection check</string>
-    <string name="check_help">Looks up known Google and Xiaomi telemetry addresses, and any you add, to see whether your DNS blocks them.</string>
+    <string name="check_help">Looks up telemetry addresses of Google and of this device’s maker, and any you add, to see whether your DNS blocks them.</string>
     <string name="check_ok">All %1$d addresses are blocked</string>
     <string name="check_leak">%1$d of %2$d addresses are not blocked</string>
     <string name="check_unknown">The check could not be completed</string>

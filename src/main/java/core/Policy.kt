@@ -141,3 +141,14 @@ fun shouldRestart(restarts: List<Long>, now: Long) =
 /** Time between turning the tunnel off and on again. */
 const val RESTART_GAP = 1_500L
 const val RESTART_RETRY = 20_000L
+
+/** Commands that replace a timed connection with something else. */
+private val visitEnders = setOf("break", "connect", "disconnect")
+
+/** End of a timed connection in milliseconds since boot, or 0 without one. */
+fun visitEnd(current: Long, command: String, minutes: Int, now: Long): Long =
+    when (command) {
+        "visit" -> now + delayMs(minutes)
+        in visitEnders -> 0L
+        else -> current
+    }

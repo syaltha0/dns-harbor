@@ -26,7 +26,7 @@
     <string name="wifi_on_help">Listede olmayan bir Wi-Fi’ye bağlanınca Tailscale’i açar.</string>
     <string name="auto_title">Otomasyon</string>
     <string name="auto_help">Tasker veya MacroDroid mola başlatıp bitirebilir. Diğer uygulamalar anahtarın olmadan bunu yapamaz.</string>
-    <string name="auto_actions">app.dnsnobeti paketine şu işlemlerden biriyle yayın (broadcast) gönder:\n\napp.dnsnobeti.action.BREAK\napp.dnsnobeti.action.DISCONNECT\napp.dnsnobeti.action.CONNECT\n\nEk alanlar: key (zorunlu), minutes (isteğe bağlı, BREAK için)</string>
+    <string name="auto_actions">app.dnsnobeti paketine şu işlemlerden biriyle yayın (broadcast) gönder:\n\napp.dnsnobeti.action.BREAK\napp.dnsnobeti.action.DISCONNECT\napp.dnsnobeti.action.CONNECT\n\nEk alanlar: key (zorunlu), minutes (isteğe bağlı, BREAK ve CONNECT için)</string>
     <string name="auto_copy">Anahtarı kopyala</string>
     <string name="auto_copied">Anahtar kopyalandı</string>
     <string name="auto_renew">Anahtarı yenile</string>

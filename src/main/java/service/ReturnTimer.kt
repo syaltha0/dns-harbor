@@ -19,26 +19,29 @@ internal class ReturnTimer(private val c: Context) {
 
     fun cancel() = alarm.cancel(wake)
 
-    fun set(due: Long, now: Long, force: Boolean) {
-        if (scheduled == due && !force) return
-        scheduled = due
+    /** [due] ends a break and [end] ends a timed connection. */
+    fun set(due: Long, end: Long, now: Long, force: Boolean) {
+        val at = if (due > now) due else end
+        if (scheduled == at && !force) return
+        scheduled = at
         cancel()
         val exact = alarm.canScheduleExactAlarms()
         Journal.add(
             c,
             Kind.TIMER,
             if (due > now) "Reconnect · ${remainingSeconds(due, now)} s · exact=$exact"
+            else if (at > now) "Timed connection · ${remainingSeconds(at, now)} s · exact=$exact"
             else "Timer stopped",
         )
-        if (due <= now) return
+        if (at <= now) return
         try {
             if (exact) {
-                alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, wake)
+                alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, wake)
                 return
             }
         } catch (_: SecurityException) {
             // The permission was withdrawn a moment ago.
         }
-        alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, wake)
+        alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, wake)
     }
 }

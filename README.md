@@ -16,7 +16,8 @@ Tailscale can filter your phone's DNS through your own server. Turn it off for a
 ## What it does
 
 - **Breaks** for a few minutes, until you reconnect, while a chosen app is open, or on chosen Wi-Fi networks
-- **Protection check** that looks up known telemetry addresses, plus your own, and warns you when one is not blocked
+- **Timed connections** for when you need Tailscale only for a while
+- **Protection check** that looks up known telemetry addresses, plus your own, and explains why one is not blocked
 - **Repair** that turns Tailscale off and on when its DNS stops answering, and falls back to private DNS
 - **Backup DNS server** and a watchdog that restarts protection when the system stops it
 - **Live queries** from AdGuard Home or AdGuard DNS, with one-tap block and allow

@@ -10,7 +10,7 @@
     <string name="week_alerts">Uyarı</string>
     <string name="week_checks">Başarılı test</string>
     <string name="week_bars">Günlük mola sayısı, eskiden yeniye: %1$s</string>
-    <string name="hosts_title">Kendi test adreslerin</string>
+    <string name="hosts_title">Test adreslerim</string>
     <string name="hosts_help">DNS sunucunun engellemesi gereken en fazla %1$d adres ekle. Test bu adresleri yalnız sorgular, onlara bağlanmaz.</string>
     <string name="hosts_add">Ekle</string>
     <string name="hosts_remove">%1$s adresini sil</string>

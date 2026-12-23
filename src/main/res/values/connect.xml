@@ -1,0 +1,23 @@
+<resources>
+    <string name="visit_start">Connect for a while</string>
+    <string name="visit_title">Timed connection</string>
+    <string name="visit_help">Tailscale connects now and turns off again when the time is up.</string>
+    <string name="visit_hint">Tailscale turns off when the timer ends.</string>
+    <string name="visit_keep">Stay connected</string>
+    <string name="visit_stop">Turn off now</string>
+    <string name="log_visit">Timed connection started</string>
+    <string name="log_visit_timer">End of the connection scheduled</string>
+    <string name="log_bypass">The device ignored the block</string>
+    <string name="alert_leak_device">Your DNS server blocks them, but this device takes its answers from somewhere else. See Network for details.</string>
+    <string name="cause_device">Your DNS server blocks this, but the device uses another answer. A filtering DNS server in the Wi-Fi settings, or a break with private DNS, may help.</string>
+    <string name="cause_server">Your DNS server returned these addresses itself. Add them to its block list if you want them blocked.</string>
+    <string name="lookup_title">Look up an address</string>
+    <string name="lookup_help">See whether your current connection blocks an address. Nothing is opened or saved.</string>
+    <string name="lookup_run">Look up</string>
+    <string name="lookup_blocked">%1$s is blocked</string>
+    <string name="lookup_open">%1$s is not blocked</string>
+    <string name="lookup_failed">No answer from the DNS server</string>
+    <string name="lookup_time">Answered in %1$d ms</string>
+    <string name="dns_time">DNS response time</string>
+    <string name="milliseconds">%1$d ms</string>
+</resources>

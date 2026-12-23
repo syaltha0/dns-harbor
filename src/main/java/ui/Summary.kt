@@ -131,7 +131,7 @@ internal fun MainActivity.testHostSheet(done: () -> Unit) {
                 val problem =
                     when {
                         host == null -> R.string.hosts_invalid
-                        host in telemetryHosts || host in current -> R.string.hosts_known
+                        host in deviceTelemetry || host in current -> R.string.hosts_known
                         current.size >= MAX_TEST_HOSTS -> R.string.hosts_full
                         else -> null
                     }

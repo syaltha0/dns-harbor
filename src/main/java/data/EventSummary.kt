@@ -67,6 +67,7 @@ fun Context.eventTitle(row: Entry): String {
             Kind.VPN ->
                 when {
                     s == "Stay disconnected" -> R.string.stay_off_event
+                    s.startsWith("Timed connection") -> R.string.log_visit
                     s.startsWith("Break requested") -> R.string.log_paused
                     s.startsWith("Tunnel stalled") -> R.string.stuck_title
                     s == "Tunnel restarted" -> R.string.log_restart
@@ -82,11 +83,16 @@ fun Context.eventTitle(row: Entry): String {
                     else -> R.string.log_net
                 }
             Kind.TIMER ->
-                if (s.startsWith("Reconnect ·")) R.string.log_scheduled else R.string.log_timer_end
+                when {
+                    s.startsWith("Reconnect ·") -> R.string.log_scheduled
+                    s.startsWith("Timed connection") -> R.string.log_visit_timer
+                    else -> R.string.log_timer_end
+                }
             Kind.ERROR ->
                 when {
                     s.startsWith("Previous crash") -> R.string.log_crash
                     s.startsWith("Protection check") -> R.string.log_check_leak
+                    s.startsWith("Device bypassed") -> R.string.log_bypass
                     s == "Protection off · no answer" -> R.string.alert_wait
                     s == "Both DNS servers failed" -> R.string.log_neither
                     s.startsWith("Monitor stopped") -> R.string.keeper_title

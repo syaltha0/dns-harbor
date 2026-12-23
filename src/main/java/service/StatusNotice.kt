@@ -50,6 +50,13 @@ internal class StatusNotice(private val c: Context) {
                 .setChronometerCountDown(true)
                 .addAction(action(R.string.label_connect_now, "now"))
                 .addAction(action(R.string.label_delay_5_min, "later"))
+        val end = p.getLong("visitEnd", 0) - SystemClock.elapsedRealtime()
+        if (end > 0 && p.getString("path", "") == Route.TAIL.name)
+            builder
+                .setWhen(System.currentTimeMillis() + end)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .addAction(action(R.string.visit_keep, "connect"))
         return builder.build()
     }
 

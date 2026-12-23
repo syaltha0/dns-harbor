@@ -8,6 +8,6 @@ val Context.prefs: SharedPreferences
 
 /** State that is only meaningful until the next restart, because its timers count from boot. */
 private val sessionKeys =
-    listOf("due", "path", "routeSince", "appBreak", "wifiBreak", "once", "bounce")
+    listOf("due", "path", "routeSince", "appBreak", "wifiBreak", "once", "bounce", "visitEnd")
 
 fun SharedPreferences.Editor.forgetSession() = apply { sessionKeys.forEach(::remove) }

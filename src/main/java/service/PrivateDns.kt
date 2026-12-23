@@ -38,6 +38,20 @@ internal class PrivateDns(private val c: Context) {
         write(MODE, "hostname")
     }
 
+    /**
+     * Android resolves the server name of a new network in the background. When that finishes after
+     * the setting was turned off, it applies the old server to the VPN again, and no name resolves
+     * any more. Writing the setting once more makes Android read the current value.
+     */
+    fun remind() {
+        val mode = read(MODE) ?: return
+        if (mode == "hostname") return
+        runCatching {
+            Global.putString(c.contentResolver, MODE, if (mode == "off") "opportunistic" else "off")
+        }
+        runCatching { Global.putString(c.contentResolver, MODE, mode) }
+    }
+
     /** Leaves the setting alone when somebody changed the server in the meantime. */
     fun restore() {
         val p = c.prefs
