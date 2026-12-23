@@ -62,4 +62,14 @@
     <string name="restore_title">Ayarlar geri yüklensin mi?</string>
     <string name="restore_now">Geri yükle</string>
     <string name="reset_now">Sıfırla</string>
+    <string name="about_title">Hakkında</string>
+    <string name="about_detail">Sürüm, kaynak kodu ve lisans</string>
+    <string name="about_text">Tailscale kapalıyken özel DNS korumasını sürdürür.</string>
+    <string name="about_source">GitHub’da kaynak kodu</string>
+    <string name="about_issue">Sorun bildir</string>
+    <string name="license_title">Lisans</string>
+    <string name="license_text">Telif hakkı © 2026 syaltha0. DNS Nöbeti, GNU Genel Kamu Lisansı’nın 3. veya sonraki sürümüyle dağıtılan özgür bir yazılımdır. Bu koşullarla kullanabilir, paylaşabilir ve değiştirebilirsin. Hiçbir garanti verilmez.</string>
+    <string name="license_open">Lisansı oku</string>
+    <string name="notices_title">Açık kaynak bileşenler</string>
+    <string name="about_independent">Bağımsız bir projedir. Tailscale veya AdGuard ile bağlantısı yoktur.</string>
 </resources>

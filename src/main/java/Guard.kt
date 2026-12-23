@@ -163,7 +163,7 @@ internal class Guard(
         notify.notify(
             id,
             Notification.Builder(c, "alerts")
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setSmallIcon(R.drawable.notice)
                 .setContentTitle(c.getString(title))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))

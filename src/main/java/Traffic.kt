@@ -62,6 +62,30 @@ class RateCurve(private val x: FloatArray, private val y: FloatArray) {
         }
     }
 
+    /** Emits the exact cubic segments, so peaks keep their shape while the chart scrolls. */
+    fun trace(
+        limit: Float,
+        move: (Float, Float) -> Unit,
+        cubic: (Float, Float, Float, Float, Float, Float) -> Unit,
+    ) {
+        move(x[0], y[0])
+        for (i in 0 until x.size - 1) {
+            if (x[i] >= limit) return
+            val step = x[i + 1] - x[i]
+            val a = y[i] + slope[i] * step / 3
+            val b = y[i + 1] - slope[i + 1] * step / 3
+            // Split the segment that crosses the limit (de Casteljau). x is linear in t.
+            val t = ((limit - x[i]) / step).coerceAtMost(1f)
+            fun mix(from: Float, to: Float) = from + (to - from) * t
+            val ab = mix(a, b)
+            val first = mix(y[i], a)
+            val second = mix(first, ab)
+            val end = mix(second, mix(ab, mix(b, y[i + 1])))
+            val third = step * t / 3
+            cubic(x[i] + third, first, x[i] + 2 * third, second, x[i] + 3 * third, end)
+        }
+    }
+
     fun at(value: Float): Float {
         val n = x.size
         if (value <= x[0]) return y[0]

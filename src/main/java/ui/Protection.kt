@@ -2,6 +2,10 @@ package app.dnsnobeti
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -139,19 +143,32 @@ internal fun MainActivity.smartPanel() {
     apps.label(getString(R.string.apps_title), 18, ink, 0, true)
     apps.label(getString(R.string.apps_help), 14, muted, 6)
     if (chosen.isNotEmpty()) {
-        val names =
+        val list =
             chosen
                 .map { id ->
-                    runCatching {
-                            packageManager
-                                .getApplicationInfo(id, 0)
-                                .loadLabel(packageManager)
-                                .toString()
-                        }
-                        .getOrDefault(id)
+                    id to
+                        runCatching {
+                                packageManager
+                                    .getApplicationInfo(id, 0)
+                                    .loadLabel(packageManager)
+                                    .toString()
+                            }
+                            .getOrDefault(id)
                 }
-                .sorted()
-        apps.label(names.joinToString(", "), 14, accent, 10, true)
+                .sortedBy { it.second.lowercase() }
+        val rows =
+            list.map { (id, name) ->
+                id to
+                    apps.label(name, 15, ink, 10, true).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        minHeight = dp(38)
+                        compoundDrawablePadding = dp(14)
+                        val space =
+                            surface(tint(muted, 28), 10).apply { setBounds(0, 0, dp(34), dp(34)) }
+                        setCompoundDrawablesRelative(space, null, null, null)
+                    }
+            }
+        loadIcons(rows) { !isDestroyed }
     }
     if (chosen.isNotEmpty() && !usageAllowed()) {
         apps.label(getString(R.string.usage_missing), 14, errorTone, 8)
@@ -190,9 +207,34 @@ private fun MainActivity.chooseApps() {
         .start()
 }
 
+/** Launcher icons can be very large. Keep only the size that is shown. */
+private fun MainActivity.appIcon(id: String, size: Int): Drawable? =
+    runCatching {
+            val icon = applicationContext.packageManager.getApplicationIcon(id)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            icon.setBounds(0, 0, size, size)
+            icon.draw(Canvas(bitmap))
+            BitmapDrawable(resources, bitmap).apply { setBounds(0, 0, size, size) }
+        }
+        .getOrNull()
+
+/** Labels appear at once. Icons follow in list order until the sheet closes. */
+private fun MainActivity.loadIcons(rows: List<Pair<String, TextView>>, open: () -> Boolean) {
+    val size = dp(34)
+    Thread {
+            for ((id, view) in rows) {
+                if (!open()) break
+                val icon = appIcon(id, size) ?: continue
+                view.post { view.setCompoundDrawablesRelative(icon, null, null, null) }
+            }
+        }
+        .start()
+}
+
 private fun MainActivity.appSheet(found: List<Launchable>) {
     val chosen = breakApps().toMutableSet()
     val sorted = found.sortedByDescending { it.id in chosen }
+    var dialogShown = false
     sheet(R.string.apps_title) { box, dialog ->
         val search =
             EditText(this).apply {
@@ -207,7 +249,12 @@ private fun MainActivity.appSheet(found: List<Launchable>) {
         empty.visibility = View.GONE
         val boxes =
             sorted.map { item ->
-                checkControl(item.name, item.id in chosen).apply {
+                checkControl(item.name, item.id in chosen, true).apply {
+                    minHeight = dp(54)
+                    compoundDrawablePadding = dp(14)
+                    val space =
+                        surface(tint(muted, 28), 10).apply { setBounds(0, 0, dp(34), dp(34)) }
+                    setCompoundDrawablesRelative(space, null, null, null)
                     setOnCheckedChangeListener { _, on ->
                         if (on) chosen.add(item.id) else chosen.remove(item.id)
                     }
@@ -232,6 +279,8 @@ private fun MainActivity.appSheet(found: List<Launchable>) {
                 }
             }
         )
+        loadIcons(sorted.map { it.id }.zip(boxes)) { dialog.isShowing || !dialogShown }
+        dialog.setOnShowListener { dialogShown = true }
         val frame = ScrollView(this).apply { addView(list) }
         // The sheet itself scrolls, so keep drags inside the list with the list.
         frame.setOnTouchListener { v, _ ->

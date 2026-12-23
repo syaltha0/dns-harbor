@@ -122,4 +122,8 @@ Use JDK 21 and Android SDK 37. Set `ANDROID_HOME` and run the Gradle wrapper fro
 
 The release build uses R8 and resource shrinking. The repository contains no signing key. Sign it with your own key before installing, or use the debug build. An APK signed with a different key cannot update an installed copy. For a side-by-side development build, use `./gradlew -PlocalAppId=app.dnsnobeti.dev assembleDebug` and substitute that ID in the grant command. Only enable one DNS controller at a time.
 
+## License
+
+Copyright © 2026 syaltha0. DNS Harbor is free software under the [GNU General Public License](LICENSE), version 3 or later. It comes with no warranty. Notices for bundled components are in [notices.txt](src/main/res/raw/notices.txt) and in the app under **Settings → About**.
+
 DNS Harbor is an independent project. It is not affiliated with Tailscale or AdGuard.

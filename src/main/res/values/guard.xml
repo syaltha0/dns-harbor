@@ -62,4 +62,14 @@
     <string name="restore_title">Restore settings?</string>
     <string name="restore_now">Restore</string>
     <string name="reset_now">Reset</string>
+    <string name="about_title">About</string>
+    <string name="about_detail">Version, source code and license</string>
+    <string name="about_text">Keeps Private DNS in place whenever Tailscale is off.</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_issue">Report a problem</string>
+    <string name="license_title">License</string>
+    <string name="license_text">Copyright © 2026 syaltha0. DNS Harbor is free software under the GNU General Public License, version 3 or later. You may use, share and change it under those terms. It comes with no warranty.</string>
+    <string name="license_open">Read the license</string>
+    <string name="notices_title">Open source components</string>
+    <string name="about_independent">Independent project. Not affiliated with Tailscale or AdGuard.</string>
 </resources>

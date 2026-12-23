@@ -98,6 +98,18 @@ constructor(
                 line(5, -3, 7, 0)
                 line(7, 0, 10, 0)
             }
+            "info" -> {
+                c.drawCircle(0f, 0f, 9f, p)
+                line(0, -1, 0, 4)
+                c.drawPoint(0f, -4.6f, p)
+            }
+            "code" -> {
+                line(-5, -6, -10, 0)
+                line(-10, 0, -5, 6)
+                line(5, -6, 10, 0)
+                line(10, 0, 5, 6)
+                line(2, -8, -2, 8)
+            }
             "back" -> {
                 line(8, 0, -8, 0)
                 line(-8, 0, -1, 7)

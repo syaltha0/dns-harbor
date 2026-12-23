@@ -18,8 +18,12 @@ import android.widget.*
  */
 internal class Mark
 @JvmOverloads
-constructor(context: Context, attrs: AttributeSet? = null, private val sliding: Boolean = true) :
-    CompoundButton(context, attrs) {
+constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    private val sliding: Boolean = true,
+    private val trailing: Boolean = false,
+) : CompoundButton(context, attrs) {
     private val unit = resources.displayMetrics.density
     private val pen =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -47,7 +51,8 @@ constructor(context: Context, attrs: AttributeSet? = null, private val sliding: 
             setPadding(0, 0, 0, 0)
         } else {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding((36 * unit).toInt(), 0, 0, 0)
+            if (trailing) setPadding(0, 0, (38 * unit).toInt(), 0)
+            else setPadding((36 * unit).toInt(), 0, 0, 0)
         }
     }
 
@@ -107,10 +112,10 @@ constructor(context: Context, attrs: AttributeSet? = null, private val sliding: 
             val r = (8.5f + 1.5f * progress) * unit
             c.drawCircle(left + h / 2 + (w - h) * progress, middle, r, pen)
         } else {
-            val size = 22 * unit
-            val left = unit
+            val size = 23 * unit
+            val left = if (trailing) width - size - 2 * unit else unit
             val top = middle - size / 2
-            val round = 7 * unit
+            val round = size / 2
             c.drawRoundRect(left, top, left + size, top + size, round, round, pen)
             val hole = 2 * unit * (1 - progress)
             if (progress < 1f) {
@@ -152,8 +157,8 @@ internal fun MainActivity.switchControl(on: Boolean) =
         isChecked = on
     }
 
-internal fun MainActivity.checkControl(label: String, on: Boolean) =
-    Mark(this, null, false).apply {
+internal fun MainActivity.checkControl(label: String, on: Boolean, trailing: Boolean = false) =
+    Mark(this, null, false, trailing).apply {
         text = label
         textSize = 15f
         setTextColor(ink)

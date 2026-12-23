@@ -88,7 +88,7 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
         val first = data.times.indexOfFirst { it >= now - DELAY - window - 2_000 }.coerceAtLeast(0)
         var peak = 0L
         for (i in first until samples.size) peak = max(peak, max(samples[i].down, samples[i].up))
-        val goal = rateCeiling(peak).toFloat()
+        val goal = rateCeiling(peak + peak / 8).toFloat()
         val ease = if (smooth && scale > 0f) 1 - exp(-dt / 220f) else 1f
         scale += (goal - scale) * ease
         shown +=
@@ -113,20 +113,15 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
                             top + h - h * (if (upward) rate.up else rate.down) / scale
                         },
                     )
-                val start = xs[0].coerceIn(0f, w)
                 path.rewind()
-                path.moveTo(start, curve.at(start))
-                var x = start + 2 * unit
-                while (x < w) {
-                    path.lineTo(x, curve.at(x))
-                    x += 2 * unit
-                }
+                curve.trace(w, path::moveTo, path::cubicTo)
                 val end = curve.at(w)
-                path.lineTo(w, end)
                 area.set(path)
                 area.lineTo(w, top + h)
-                area.lineTo(start, top + h)
+                area.lineTo(xs[0], top + h)
                 area.close()
+                canvas.save()
+                canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
                 fill.shader = if (upward) upFill else downFill
                 fill.alpha = (255 * shown).toInt()
                 canvas.drawPath(area, fill)
@@ -135,6 +130,7 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
                 pen.alpha = (255 * shown).toInt()
                 pen.strokeWidth = 2 * unit
                 canvas.drawPath(path, pen)
+                canvas.restore()
                 pen.style = Paint.Style.FILL
                 pen.alpha = (60 * shown).toInt()
                 canvas.drawCircle(w, end, 5 * unit, pen)

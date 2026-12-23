@@ -82,4 +82,25 @@ class ExperienceTest {
         assertEquals(.05f, loop(980.0, 100.0, .25), .0001f)
         assertTrue(loop(-1.0, 100.0) in 0f..1f)
     }
+
+    @Test
+    fun tracedCurveKeepsPeaks() {
+        val curve = RateCurve(floatArrayOf(0f, 1f, 2f), floatArrayOf(0f, 90f, 10f))
+        val points = mutableListOf<Pair<Float, Float>>()
+        curve.trace(
+            9f,
+            { x, y -> points.add(x to y) },
+            { _, _, x2, y2, x, y ->
+                // A flat handle before the peak keeps its top round and at the sampled height.
+                if (x == 1f) assertEquals(90f, y2, .001f)
+                assertTrue(x2 < x)
+                points.add(x to y)
+            },
+        )
+        assertEquals(listOf(0f to 0f, 1f to 90f, 2f to 10f), points)
+        points.clear()
+        curve.trace(1.4f, { _, _ -> }, { _, _, _, _, x, y -> points.add(x to y) })
+        assertEquals(1.4f, points.last().first, .001f)
+        assertEquals(curve.at(1.4f), points.last().second, .01f)
+    }
 }

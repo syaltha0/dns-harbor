@@ -2,7 +2,8 @@
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#F7F4EB</item>
         <item name="android:windowSplashScreenBackground">#F7F4EB</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/mark</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/beacon</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_background</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 </resources>

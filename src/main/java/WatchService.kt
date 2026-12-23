@@ -105,7 +105,7 @@ class WatchService : Service() {
 
     private fun notice(msg: String) =
         Notification.Builder(this, "dns")
-            .setSmallIcon(android.R.drawable.ic_lock_lock)
+            .setSmallIcon(R.drawable.notice)
             .setContentTitle(getString(R.string.label_dns_harbor))
             .setContentText(msg)
             .setOnlyAlertOnce(true)

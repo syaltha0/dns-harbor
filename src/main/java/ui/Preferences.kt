@@ -23,6 +23,7 @@ internal fun MainActivity.settings() {
             Triple("dial", R.string.label_permissions, R.string.label_dns_switching),
             Triple("clock", R.string.label_language, R.string.preferences),
             Triple("export", R.string.backup_title, R.string.backup_save),
+            Triple("info", R.string.about_title, R.string.about_detail),
         )
     if (settingsSection !in categories.indices) {
         categories.forEachIndexed { i, (icon, title, detail) ->
@@ -87,6 +88,7 @@ internal fun MainActivity.settings() {
         5 -> permissions()
         6 -> languages(panel())
         7 -> backupPanel()
+        8 -> about()
     }
 }
 
