@@ -103,6 +103,7 @@ internal fun MainActivity.dashboard() {
     body.add(controls, 14)
     val stop = button(getString(R.string.stay_off)) { watch("disconnect") }
     body.add(stop, 8)
+    healthNotice(body)
     val meter = if (pref("homeTraffic")) traffic(true) else null
     val cm = getSystemService(android.net.ConnectivityManager::class.java)!!
     refresh = {
@@ -111,11 +112,12 @@ internal fun MainActivity.dashboard() {
         val left = remainingSeconds(prefs.getLong("due", 0), SystemClock.elapsedRealtime())
         val held = pref("stayOff", false)
         val forApp = pref("appBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
+        val calm = pref("wifiBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
         val paused = held && path in listOf("HOME", "PRIVATE", "OFFLINE")
         val counting =
             !held &&
                 enabled() &&
-                (pref("auto") || pref("appBreak", false)) &&
+                (pref("auto") || pref("appBreak", false) || pref("wifiBreak", false)) &&
                 left > 0 &&
                 path in listOf("HOME", "PRIVATE")
         val ok =
@@ -123,6 +125,7 @@ internal fun MainActivity.dashboard() {
                 listOf(
                     getString(R.string.label_tailscale_connected),
                     getString(R.string.label_private_dns_active),
+                    getString(R.string.spare_active),
                     getString(R.string.label_trusted_network),
                 )
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
@@ -163,6 +166,7 @@ internal fun MainActivity.dashboard() {
                 !valid -> getString(R.string.label_android_has_not_verified_internet_access)
                 paused -> getString(R.string.off_notice, state)
                 forApp -> getString(R.string.app_break_hint)
+                calm -> getString(R.string.wifi_break_hint)
                 counting -> getString(R.string.label_tailscale_will_reconnect_when_the_timer)
                 path == "TAIL" -> getString(R.string.label_private_dns_takes_over_during_a)
                 path == "OTHER" -> getString(R.string.label_this_vpn_will_stay_connected)
@@ -194,7 +198,7 @@ internal fun MainActivity.dashboard() {
         stop.visibility = if (command == "break" || counting) View.VISIBLE else View.GONE
         stop.text = getString(if (counting) R.string.cancel_return else R.string.stay_off)
         hint.visibility =
-            if (paused || forApp || pref("hints") || !healthy) View.VISIBLE else View.GONE
+            if (paused || forApp || calm || pref("hints") || !healthy) View.VISIBLE else View.GONE
         meter?.invoke()
     }
 }

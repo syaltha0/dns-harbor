@@ -6,12 +6,13 @@ import android.view.*
 import android.view.inputmethod.EditorInfo
 import android.widget.*
 
-internal fun MainActivity.editHost(home: Boolean, wifi: Boolean = false) {
-    val key = if (home) "home" else if (wifi) "wifiHost" else "host"
+internal fun MainActivity.editHost(home: Boolean, wifi: Boolean = false, spare: Boolean = false) {
+    val key = if (home) "home" else if (wifi) "wifiHost" else if (spare) "spareHost" else "host"
     val title =
         when {
             home -> R.string.label_wifi_dns_address
             wifi -> R.string.label_wifi_profile
+            spare -> R.string.spare_title
             else -> R.string.label_private_dns_server
         }
     sheet(title) { content, dialog ->
@@ -78,7 +79,7 @@ internal fun MainActivity.editHost(home: Boolean, wifi: Boolean = false) {
         controls.weight(button(getString(R.string.label_cancel)) { dialog.dismiss() })
         controls.weight(button(getString(R.string.label_save), true) { save() }, 10)
         content.add(controls, 12)
-        if ((home || wifi) && prefs.contains(key))
+        if ((home || wifi || spare) && prefs.contains(key))
             content.add(button(getString(R.string.label_remove)) { commit(null) }, 8)
     }
 }

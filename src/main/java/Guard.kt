@@ -20,6 +20,14 @@ fun Context.usageAllowed(): Boolean =
         packageName,
     ) == AppOpsManager.MODE_ALLOWED
 
+/** Wi-Fi networks where Tailscale should stay off. */
+fun Context.wifiOff(): Set<String> = prefs.getStringSet("wifiOff", emptySet()).orEmpty()
+
+/** The current name stays in memory and never reaches the log. */
+object WifiNow {
+    @Volatile var name: String? = null
+}
+
 fun Context.breakApps(): Set<String> = prefs.getStringSet("breakApps", emptySet()).orEmpty()
 
 /**
@@ -54,19 +62,36 @@ internal class Guard(
     /** The user reconnected while a selected app was open. Respect that until the app closes. */
     var dismissed = false
 
+    /** On a network from [wifiOff]. */
+    var calm = false
+        private set
+
+    /** The user reconnected on such a network. Respect that until it is left. */
+    var calmDismissed = false
+    private val names = mutableMapOf<Network, String>()
+    private var naming = false
+
     private val tunnelTask = Runnable { probeTunnel() }
     private val appTask = Runnable { pollApps() }
     private val healthTask = Runnable { alertHealth() }
     private val checkTask = Runnable { checkProtection() }
 
-    private val linkCallback =
-        object : ConnectivityManager.NetworkCallback() {
+    private lateinit var linkCallback: ConnectivityManager.NetworkCallback
+
+    private fun links(named: Boolean) =
+        object : ConnectivityManager.NetworkCallback(if (named) FLAG_INCLUDE_LOCATION_INFO else 0) {
             override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) {
                 links[n] = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (!named) return
+                val name = wifiName((caps.transportInfo as? android.net.wifi.WifiInfo)?.ssid)
+                if (name == names[n]) return
+                if (name == null) names.remove(n) else names[n] = name
+                judgeWifi(true)
             }
 
             override fun onLost(n: Network) {
                 links.remove(n)
+                if (names.remove(n) != null) judgeWifi(false)
             }
         }
 
@@ -89,14 +114,7 @@ internal class Guard(
                 NotificationManager.IMPORTANCE_DEFAULT,
             )
         )
-        // A NetworkRequest excludes VPNs by default.
-        cm.registerNetworkCallback(
-            NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build(),
-            linkCallback,
-            handler,
-        )
+        watchLinks()
         c.registerReceiver(
             screenReceiver,
             IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
@@ -111,8 +129,48 @@ internal class Guard(
         listOf(2, 3, 4).forEach(notify::cancel)
     }
 
+    /** Names are requested only for Wi-Fi rules, because Android counts that as location use. */
+    private fun wantNames() =
+        c.prefs.getBoolean("wifiRules", false) &&
+            c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun watchLinks() {
+        naming = wantNames()
+        linkCallback = links(naming)
+        // A NetworkRequest excludes VPNs by default.
+        cm.registerNetworkCallback(
+            NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build(),
+            linkCallback,
+            handler,
+        )
+    }
+
+    private fun judgeWifi(joined: Boolean) {
+        val name = names.values.firstOrNull()
+        val moved = name != WifiNow.name
+        WifiNow.name = name
+        val on = c.prefs.getBoolean("wifiRules", false)
+        val known = on && name != null && name in c.wifiOff()
+        if (known != calm) {
+            calm = known
+            if (!known) calmDismissed = false
+            command(if (known) "wifibreak" else "wifigone")
+        } else if (on && joined && moved && name != null && !known && route != Route.TAIL)
+            if (c.prefs.getBoolean("wifiOn", false)) command("wifijoin")
+    }
+
     /** Pick up changed preferences and restart the screen-on work. */
     fun reload() {
+        if (wantNames() != naming) {
+            cm.unregisterNetworkCallback(linkCallback)
+            links.clear()
+            names.clear()
+            watchLinks()
+        }
+        judgeWifi(false)
         if (!power.isInteractive) return
         handler.removeCallbacks(appTask)
         handler.post(appTask)
@@ -138,6 +196,7 @@ internal class Guard(
                 notify.cancel(4)
                 handler.postDelayed(tunnelTask, TUNNEL_RETRY)
                 if (front && !dismissed) handler.post { command("appbreak") }
+                if (calm && !calmDismissed) handler.post { command("wifibreak") }
             }
         }
         handler.removeCallbacks(healthTask)

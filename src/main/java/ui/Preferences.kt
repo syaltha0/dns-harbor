@@ -24,9 +24,12 @@ internal fun MainActivity.settings() {
             Triple("clock", R.string.label_language, R.string.preferences),
             Triple("export", R.string.backup_title, R.string.backup_save),
             Triple("info", R.string.about_title, R.string.about_detail),
+            Triple("check", R.string.health_title, R.string.health_detail),
         )
     if (settingsSection !in categories.indices) {
-        categories.forEachIndexed { i, (icon, title, detail) ->
+        // Setup health comes first because it explains why something may not work.
+        for (i in listOf(HEALTH_SECTION) + categories.indices.minus(HEALTH_SECTION)) {
+            val (icon, title, detail) = categories[i]
             val subtitle =
                 when (i) {
                     0 ->
@@ -89,6 +92,7 @@ internal fun MainActivity.settings() {
         6 -> languages(panel())
         7 -> backupPanel()
         8 -> about()
+        HEALTH_SECTION -> healthPanel()
     }
 }
 
@@ -122,6 +126,22 @@ private fun MainActivity.profiles() {
         6,
     )
     profile.add(button(getString(R.string.label_set_wifi_server)) { editHost(false, true) }, 8)
+    profile.line()
+    profile.label(getString(R.string.spare_title), 16, ink, 10, true)
+    profile.label(
+        getString(if (prefs.contains("spareHost")) R.string.spare_saved else R.string.spare_help),
+        14,
+        muted,
+        6,
+    )
+    profile.add(
+        button(
+            getString(if (prefs.contains("spareHost")) R.string.spare_edit else R.string.spare_add)
+        ) {
+            editHost(false, false, true)
+        },
+        8,
+    )
 }
 
 private fun MainActivity.appearance() {

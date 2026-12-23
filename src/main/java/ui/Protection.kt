@@ -106,27 +106,26 @@ internal fun MainActivity.backgroundAllowed() =
     getSystemService(PowerManager::class.java)!!.isIgnoringBatteryOptimizations(packageName)
 
 /** Vendor freezers can suspend even a foreground service, which delays every DNS switch. */
-@SuppressLint("BatteryLife")
 internal fun MainActivity.backgroundRequest(box: LinearLayout) {
     if (backgroundAllowed()) return
     box.label(getString(R.string.battery_help), 14, errorTone, 10)
-    box.add(
-        button(getString(R.string.battery_allow), true) {
-            runCatching {
-                    startActivity(
-                        Intent(
-                            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            Uri.fromParts("package", packageName, null),
-                        )
-                    )
-                }
-                .recoverCatching {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }
-                .onFailure { alert(getString(R.string.failed_open)) }
-        },
-        10,
-    )
+    box.add(button(getString(R.string.battery_allow), true) { requestBackground() }, 10)
+}
+
+@SuppressLint("BatteryLife")
+internal fun MainActivity.requestBackground() {
+    runCatching {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.fromParts("package", packageName, null),
+                )
+            )
+        }
+        .recoverCatching {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+        .onFailure { alert(getString(R.string.failed_open)) }
 }
 
 internal fun MainActivity.smartPanel() {
@@ -187,7 +186,7 @@ internal fun MainActivity.smartPanel() {
     apps.add(button(getString(R.string.apps_choose)) { chooseApps() }, 10)
 }
 
-private fun MainActivity.openUsageAccess() {
+internal fun MainActivity.openUsageAccess() {
     val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     runCatching {
             startActivity(Intent(intent).setData(Uri.fromParts("package", packageName, null)))

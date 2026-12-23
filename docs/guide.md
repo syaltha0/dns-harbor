@@ -1,6 +1,6 @@
 # DNS Harbor guide
 
-[Breaks](#breaks) · [Permissions](#permissions) · [Protection](#protection) · [AdGuard Home](#adguard-home) · [Logs and backup](#logs-and-backup) · [Network requests](#network-requests) · [Troubleshooting](#troubleshooting) · [Development](#development)
+[Breaks](#breaks) · [Permissions](#permissions) · [Protection](#protection) · [Live queries](#live-queries) · [Automation](#automation) · [Logs and backup](#logs-and-backup) · [Network requests](#network-requests) · [Troubleshooting](#troubleshooting) · [Development](#development)
 
 ## Breaks
 
@@ -14,6 +14,7 @@
 
 - **Turn off until I reconnect** cancels the timer. The choice survives restarts and network changes.
 - **Breaks for apps** need Android usage access. Tailscale returns 15 seconds after you leave the app. Detection takes a few seconds.
+- **Wi-Fi rules** turn Tailscale off on the networks you choose and request a reconnect 15 seconds after you leave. You can also turn it on for every other network. Reconnecting by hand is respected until you leave that network.
 - The app asks Tailscale to reconnect. It cannot force the VPN if Android blocks background work or Tailscale needs a sign-in.
 
 ## Permissions
@@ -30,7 +31,9 @@
 adb shell pm revoke app.dnsnobeti android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Notifications, exact alarms and usage access are optional. Some systems, including HyperOS, freeze apps that are off screen. Allow background activity from **Rules**, and on HyperOS choose **No restrictions**.
+Notifications, exact alarms, usage access and location are optional. Location is requested only for Wi-Fi rules, because Android protects network names that way. It has to be set to **Allow all the time**. Names stay on the phone and are never logged, and your position is not read.
+
+**Settings → Setup health** lists what works and opens the right screen for anything missing. Some systems, including HyperOS, freeze apps that are off screen or do not let them start with the phone. Choose **No restrictions** for the battery and allow auto-start. Android does not reveal the auto-start setting, so the app judges it by whether it started after your last restart.
 
 ## Protection
 
@@ -38,17 +41,42 @@ Notifications, exact alarms and usage access are optional. Some systems, includi
 - **Alerts** appear when private DNS does not connect within 45 seconds or an address is not blocked. The same connection is checked at most once every ten minutes.
 - A **stalled tunnel** means three failed probes while Android reports a working connection. Each failed return doubles the break, up to one hour or your saved duration, whichever is longer.
 
+- A **backup server** takes over when the main one does not respond for 25 seconds. The main server is tested every five minutes and used again when it answers. Choose a backup that filters too.
+- A **watchdog** looks every 15 minutes whether protection is running and restarts it. If Android refuses, you get a notification.
+
 A blocked hostname is not a guarantee. Apps with their own resolver or fixed IP addresses can bypass DNS filtering. A matching DNS address is a convenience, not proof that a Wi-Fi network is trustworthy.
 
-## AdGuard Home
+## Live queries
 
-Open **Logs → DNS queries** and connect with the address and login of your panel. The list refreshes every four seconds while it is on screen. Tap a query to block or allow its address. The rule applies to every device that uses that server.
+Open **Logs → DNS queries**. The list refreshes while it is on screen. Tap a query to block or allow its address. The rule applies to every device that uses that server.
 
-- The login is encrypted with a key in the Android Keystore. It is not part of backups or reports.
+**AdGuard Home** needs the address and login of your panel.
+
 - Plain HTTP is accepted only for private addresses, and only over Tailscale or your trusted Wi-Fi. Public servers need HTTPS.
 - **This phone** compares addresses. It can be empty when your server sees a router or a Tailscale node instead.
 
+**AdGuard DNS** shows the queries answered during breaks. Create an API key in its dashboard and turn on the query log there.
+
+Logins and keys are encrypted with the Android Keystore. They are not part of settings backups or reports.
+
 Without a server, you can open an exported AdGuard JSON or JSONL file, up to 4 MiB and 5,000 entries. Try the [sample file](sample-queries.json). Android does not share other apps' DNS history.
+
+## Automation
+
+Turn on **Rules → Automation** and copy the key. Then let Tasker, MacroDroid or another app send a broadcast to the package `app.dnsnobeti`.
+
+| Action | Result |
+| --- | --- |
+| `app.dnsnobeti.action.BREAK` | Starts a break. Add `minutes` (1–120) for a different length. |
+| `app.dnsnobeti.action.DISCONNECT` | Turns Tailscale off until you reconnect |
+| `app.dnsnobeti.action.CONNECT` | Ends the break |
+
+Every request needs the extra `key`. Requests without it are ignored.
+
+```sh
+adb shell am broadcast -n app.dnsnobeti/.AutomationReceiver \
+  -a app.dnsnobeti.action.BREAK --es key YOUR_KEY --es minutes 10
+```
 
 ## Logs and backup
 
@@ -64,7 +92,8 @@ The traffic chart reads Android's counters once per second while the app is open
 | --- | --- | --- |
 | Lookups for the protection check and `example.com` | After a connection or server change, and when you tap **Run check** | **Rules → Protection alerts** stops the automatic ones |
 | Lookup and TCP connection to `example.com:443`, without data | Every two minutes while Tailscale is connected and the screen is on | **Rules → Take a break when Tailscale stalls** |
-| Your AdGuard Home | While the live query page is open | Disconnect in the connection sheet |
+| TLS handshake with your main DNS server, without a query | Every five minutes while the backup server is in use | Remove the backup server |
+| Your AdGuard Home, or `api.adguard-dns.io` with your key | While the live query page is open | Disconnect in the connection sheet |
 
 ## Troubleshooting
 

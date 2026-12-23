@@ -35,10 +35,12 @@ private val backupFlags =
         "fullEvents",
         "logSeconds",
         "ascending",
+        "wifiRules",
+        "wifiOn",
     )
 
 /** Profiles are optional. A restore removes the ones missing from the file. */
-val backupProfiles = listOf("host", "wifiHost", "home")
+val backupProfiles = listOf("host", "wifiHost", "spareHost", "home")
 
 private val packageRule = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
@@ -53,6 +55,9 @@ fun encodeBackup(values: Map<String, *>): String {
     }
     for (key in backupInts.keys) (values[key] as? Int)?.let { settings.put(key, it) }
     for (key in backupFlags) (values[key] as? Boolean)?.let { settings.put(key, it) }
+    (values["wifiOff"] as? Set<*>)?.let { names ->
+        settings.put("wifiOff", JSONArray(names.filterIsInstance<String>().sorted()))
+    }
     (values["testHosts"] as? Set<*>)?.let { hosts ->
         settings.put("testHosts", JSONArray(hosts.filterIsInstance<String>().sorted()))
     }
@@ -81,6 +86,14 @@ fun decodeBackup(text: String): Map<String, Any> {
         requireNotNull((settings.get(key) as? Int)?.takeIf { it in allowed })
     for (key in backupFlags.filter(settings::has)) out[key] =
         requireNotNull(settings.get(key) as? Boolean)
+    if (settings.has("wifiOff")) {
+        val list = settings.getJSONArray("wifiOff")
+        require(list.length() <= 100)
+        out["wifiOff"] =
+            (0 until list.length())
+                .map { i -> requireNotNull(wifiName(list.get(i) as? String)) }
+                .toSet()
+    }
     if (settings.has("testHosts")) {
         val list = settings.getJSONArray("testHosts")
         require(list.length() <= MAX_TEST_HOSTS)

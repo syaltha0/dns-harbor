@@ -13,6 +13,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.Executors
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 enum class Verdict {
     BLOCKED,
@@ -155,6 +157,29 @@ object Probe {
                 )
                 done(results)
             }
+        }
+    }
+
+    /** A certificate-checked DNS-over-TLS handshake. Sends no query. */
+    fun tls(host: String, done: (Boolean) -> Unit) {
+        io.execute {
+            val ok =
+                runCatching {
+                        Socket().use { plain ->
+                            plain.connect(InetSocketAddress(host, 853), 5_000)
+                            plain.soTimeout = 5_000
+                            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+                            (factory.createSocket(plain, host, 853, true) as SSLSocket).use {
+                                it.sslParameters =
+                                    it.sslParameters.apply {
+                                        endpointIdentificationAlgorithm = "HTTPS"
+                                    }
+                                it.startHandshake()
+                            }
+                        }
+                    }
+                    .isSuccess
+            main.post { done(ok) }
         }
     }
 

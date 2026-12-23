@@ -126,7 +126,8 @@ internal fun MainActivity.journal() {
         )
     }
     screen.add(tabs, 12)
-    if (queryMode && queries.isEmpty() && HomeStore.exists(this)) {
+    if (queryMode && queries.isEmpty()) sourceTabs()
+    if (queryMode && queries.isEmpty() && sourceReady()) {
         liveQueries()
         return
     }
@@ -134,7 +135,7 @@ internal fun MainActivity.journal() {
         if (!queryMode && eventCategory == null && !logTools && logMode == 0) panel() else null
     week?.visibility = View.GONE
     if (queryMode) {
-        if (queries.isEmpty()) homeIntro()
+        if (queries.isEmpty()) if (querySource() == 1) cloudIntro() else homeIntro()
         if (queries.isEmpty()) screen.label(getString(R.string.dns_query_info), 14, muted, 14)
         val tools = row()
         tools.weight(

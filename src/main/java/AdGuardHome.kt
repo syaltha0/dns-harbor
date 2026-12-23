@@ -3,19 +3,10 @@ package app.dnsnobeti
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
-import java.security.KeyStore
 import java.time.Instant
 import java.util.Base64
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -36,6 +27,8 @@ data class LiveQuery(
     val blocked: Boolean,
     val status: String,
     val rule: String,
+    /** AdGuard DNS server that answered. Empty for AdGuard Home. */
+    val server: String = "",
 )
 
 enum class HomeError {
@@ -113,127 +106,60 @@ fun updateRules(rules: List<String>, host: String, block: Boolean): List<String>
     return rules.filter { it.trim() !in own } + if (block) "||$host^" else "@@||$host^"
 }
 
-/** Blocking calls. Use from a background thread. */
-class AdGuardHome(private val server: ResolverLogin) {
+/** The owner's own AdGuard Home. */
+class AdGuardHome(private val server: ResolverLogin) : QuerySource {
     private fun call(path: String, body: String? = null): String {
-        val link = URL(server.url + "/control/" + path).openConnection() as HttpURLConnection
-        try {
-            link.connectTimeout = 5_000
-            link.readTimeout = 8_000
-            // A redirect could send the login to another host.
-            link.instanceFollowRedirects = false
-            link.useCaches = false
-            val login = "${server.user}:${server.password}".toByteArray()
-            link.setRequestProperty(
-                "Authorization",
-                "Basic " + Base64.getEncoder().encodeToString(login),
-            )
-            if (body != null) {
-                link.requestMethod = "POST"
-                link.doOutput = true
-                link.setRequestProperty("Content-Type", "application/json")
-                link.outputStream.use { it.write(body.toByteArray()) }
-            }
-            when (link.responseCode) {
-                200 -> {}
-                401,
-                403 -> throw HomeException(HomeError.LOGIN)
-                else -> throw HomeException(HomeError.ANSWER)
-            }
-            val out = java.io.ByteArrayOutputStream()
-            link.inputStream.use { input ->
-                val chunk = ByteArray(16_384)
-                while (true) {
-                    val n = input.read(chunk)
-                    if (n < 0) break
-                    if (out.size() + n > 6 * 1024 * 1024) throw HomeException(HomeError.ANSWER)
-                    out.write(chunk, 0, n)
-                }
-            }
-            return out.toString("UTF-8")
-        } catch (e: HomeException) {
-            throw e
-        } catch (_: IOException) {
-            throw HomeException(HomeError.NETWORK)
-        } finally {
-            link.disconnect()
-        }
+        val login = "${server.user}:${server.password}".toByteArray()
+        return request(
+            server.url + "/control/" + path,
+            "Basic " + Base64.getEncoder().encodeToString(login),
+            if (body == null) "GET" else "POST",
+            body,
+        )
     }
 
-    fun queries(limit: Int = 200): List<LiveQuery> {
-        val text = call("querylog?limit=$limit")
+    override fun queries(): List<LiveQuery> {
+        val text = call("querylog?limit=200")
         return runCatching { parseLive(text) }.getOrElse { throw HomeException(HomeError.ANSWER) }
     }
 
-    fun setRule(host: String, block: Boolean) {
+    override fun setRule(q: LiveQuery, block: Boolean) {
         val current =
             runCatching { JSONObject(call("filtering/status")).optJSONArray("user_rules") }
                 .getOrElse { throw it as? HomeException ?: HomeException(HomeError.ANSWER) }
                 ?: JSONArray()
         val rules = (0 until current.length()).map(current::getString)
-        val next = JSONArray(updateRules(rules, host, block))
+        val next = JSONArray(updateRules(rules, q.host, block))
         call("filtering/set_rules", JSONObject().put("rules", next).toString())
     }
 }
 
 /** The connection is encrypted with a key that never leaves the Android Keystore. */
 object HomeStore {
-    private const val ALIAS = "adguard-home"
+    private val sealed = SealedText("adguard-home", "resolver_login")
 
-    private fun prefs(c: Context) = c.getSharedPreferences("resolver_login", Context.MODE_PRIVATE)
+    fun exists(c: Context) = sealed.exists(c)
 
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let {
-            return it
-        }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                    ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-                )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build()
-        )
-        return generator.generateKey()
-    }
-
-    fun exists(c: Context) = prefs(c).contains("data")
-
-    fun save(c: Context, server: ResolverLogin) {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        val text =
+    fun save(c: Context, server: ResolverLogin) =
+        sealed.save(
+            c,
             JSONObject()
                 .put("url", server.url)
                 .put("user", server.user)
                 .put("password", server.password)
-                .toString()
-        val sealed = cipher.iv + cipher.doFinal(text.toByteArray())
-        prefs(c).edit().putString("data", Base64.getEncoder().encodeToString(sealed)).apply()
-    }
+                .toString(),
+        )
 
-    fun load(c: Context): ResolverLogin? {
-        val data = prefs(c).getString("data", null) ?: return null
-        return runCatching {
-                val sealed = Base64.getDecoder().decode(data)
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 0, 12))
-                val o = JSONObject(String(cipher.doFinal(sealed, 12, sealed.size - 12)))
-                ResolverLogin(o.getString("url"), o.getString("user"), o.getString("password"))
-            }
-            .getOrNull()
-    }
-
-    fun clear(c: Context) {
-        prefs(c).edit().clear().apply()
-        runCatching {
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
+    fun load(c: Context): ResolverLogin? =
+        sealed.load(c)?.let { text ->
+            runCatching {
+                    val o = JSONObject(text)
+                    ResolverLogin(o.getString("url"), o.getString("user"), o.getString("password"))
+                }
+                .getOrNull()
         }
-    }
+
+    fun clear(c: Context) = sealed.clear(c)
 
     /**
      * A private address means a different machine on every network. Send a login over plain HTTP

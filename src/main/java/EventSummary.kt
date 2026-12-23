@@ -26,7 +26,8 @@ fun highlight(group: List<Entry>) =
         when {
             event.kind == Kind.ERROR -> 100
             s == "Stay disconnected" -> 95
-            s.startsWith("Tunnel stalled") || s.startsWith("App ") -> 93
+            s.startsWith("Tunnel stalled") || s.startsWith("App ") || s == "Wi-Fi break" -> 93
+            s == "Backup server in use" || s == "Monitor revived" -> 92
             s.startsWith("Reconnected ·") ||
                 s.startsWith("Break requested") ||
                 s.endsWith("· later") -> 90
@@ -54,6 +55,8 @@ fun Context.eventTitle(row: Entry): String {
                 when {
                     checkPassed(s) -> R.string.log_check_ok
                     checkUnfinished(s) -> R.string.log_check_unknown
+                    s == "Backup server in use" -> R.string.log_spare
+                    s == "Main server restored" -> R.string.log_main
                     s == "Özel DNS etkin" || s == "Private DNS active" ->
                         R.string.label_private_dns_active
                     s == "Özel DNS bağlanıyor" || s == "Connecting to Private DNS" ->
@@ -67,6 +70,7 @@ fun Context.eventTitle(row: Entry): String {
                     s.startsWith("Break requested") -> R.string.log_paused
                     s.startsWith("Tunnel stalled") -> R.string.log_stuck
                     s == "App break" -> R.string.log_app_break
+                    s == "Wi-Fi break" -> R.string.log_wifi_break
                     s == "App closed" -> R.string.log_app_gone
                     s.startsWith("Reconnected") ||
                         s == "Tailscale bağlı" ||
@@ -83,6 +87,8 @@ fun Context.eventTitle(row: Entry): String {
                     s.startsWith("Previous crash") -> R.string.log_crash
                     s.startsWith("Protection check") -> R.string.log_check_leak
                     s == "Protection off · no answer" -> R.string.alert_wait
+                    s == "Both DNS servers failed" -> R.string.log_neither
+                    s.startsWith("Monitor stopped") -> R.string.keeper_title
                     s == "Protection off · write failed" -> R.string.alert_off
                     "permission" in s || "izin" in s || "izni" in s || "Shizuku" in s ->
                         R.string.log_permission
@@ -94,6 +100,8 @@ fun Context.eventTitle(row: Entry): String {
                     s == "Package updated" -> R.string.log_updated
                     s == "Boot completed" -> R.string.log_boot
                     s == "Settings restored" -> R.string.log_restored
+                    s == "Monitor revived" -> R.string.log_revived
+                    s.startsWith("Automation ·") -> R.string.log_automation
                     s.startsWith("Process start") -> R.string.log_open
                     s.endsWith("· later") -> R.string.log_extended
                     s == "Monitor started" || s == "İzleme hizmeti başladı" -> R.string.log_start

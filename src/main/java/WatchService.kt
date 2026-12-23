@@ -14,6 +14,9 @@ fun Context.startWatch() = startForegroundService(Intent(this, WatchService::cla
 
 class Boot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        // Proof that this device lets the app start on its own.
+        if (i.action == Intent.ACTION_BOOT_COMPLETED)
+            c.prefs.edit().putInt("bootSeen", Keeper.bootCount(c)).apply()
         Journal.add(
             c,
             Kind.APP,
@@ -21,16 +24,31 @@ class Boot : BroadcastReceiver() {
         )
         if (c.prefs.getBoolean("enabled", false)) {
             if (i.action == Intent.ACTION_BOOT_COMPLETED)
-                c.prefs.edit().remove("due").remove("path").remove("appBreak").apply()
+                c.prefs
+                    .edit()
+                    .remove("due")
+                    .remove("path")
+                    .remove("appBreak")
+                    .remove("wifiBreak")
+                    .remove("once")
+                    .apply()
             runCatching { c.startWatch() }
                 .onFailure {
                     Journal.add(c, Kind.ERROR, "Start denied · ${it.javaClass.simpleName}")
                 }
+            Keeper.schedule(c)
         }
     }
 }
 
 class WatchService : Service() {
+    companion object {
+        /** False in a fresh process, which is how [Keeper] notices that the system ended it. */
+        @Volatile
+        var alive = false
+            private set
+    }
+
     override fun getResources(): android.content.res.Resources =
         Tongue.resources(baseContext, super.getResources())
 
@@ -64,6 +82,12 @@ class WatchService : Service() {
             -2
         }
     }
+    private var spare = Spare.MAIN
+    private var spareAt = 0L
+    private var badSince = 0L
+    private var serverInUse = ""
+    private val spareTask = Runnable { refresh() }
+    private val returnTask = Runnable { tryMainServer() }
     private val guard by lazy { Guard(this, handler) { refresh(it) } }
     private val callback =
         object : ConnectivityManager.NetworkCallback() {
@@ -86,6 +110,7 @@ class WatchService : Service() {
     override fun onCreate() {
         super.onCreate()
         Journal.add(this, Kind.APP, getString(R.string.label_monitor_started))
+        forgetEarlierBoot()
         notify.createNotificationChannel(
             NotificationChannel(
                 "dns",
@@ -96,6 +121,24 @@ class WatchService : Service() {
         startForeground(1, notice(getString(R.string.label_checking_network)))
         cm.registerDefaultNetworkCallback(callback, handler)
         guard.start()
+        alive = true
+        Keeper.noteFirstBoot(this)
+        Keeper.schedule(this)
+        Keeper.clearNotice(this)
+    }
+
+    /**
+     * Timers count from the last restart. The boot broadcast may never arrive, so check here too.
+     */
+    private fun forgetEarlierBoot() {
+        val boot = Keeper.bootCount(this)
+        if (prefs.getInt("timerBoot", boot) != boot) {
+            val edit = prefs.edit()
+            listOf("due", "path", "appBreak", "wifiBreak", "once", "routeSince")
+                .forEach(edit::remove)
+            edit.commit()
+        }
+        prefs.edit().putInt("timerBoot", boot).apply()
     }
 
     private fun action(name: String) =
@@ -160,10 +203,11 @@ class WatchService : Service() {
                     prefs.edit().putBoolean("restoreFailed", true).apply()
                 }
             val edit = prefs.edit()
-            listOf("due", "state", "path", "routeSince", "appBreak", "strikes")
+            listOf("due", "state", "path", "routeSince", "appBreak", "wifiBreak", "once", "strikes")
                 .forEach(edit::remove)
             edit.apply()
             HarborWidget.refresh(this)
+            Keeper.cancel(this)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -180,7 +224,12 @@ class WatchService : Service() {
             "reset" -> prefs.edit().remove("due").apply()
             "break",
             "connect",
-            "disconnect" -> prefs.edit().remove("strikes").apply()
+            "disconnect" -> {
+                val once = i.getIntExtra("minutes", 0)
+                val edit = prefs.edit().remove("strikes")
+                if (once in 1..120) edit.putInt("once", once) else edit.remove("once")
+                edit.apply()
+            }
         }
         refresh(i?.action.orEmpty())
         guard.reload()
@@ -246,6 +295,57 @@ class WatchService : Service() {
         write("private_dns_mode", "hostname")
     }
 
+    /** Checks the main server without leaving the backup, so apps keep their connection. */
+    private fun tryMainServer() {
+        handler.removeCallbacks(returnTask)
+        if (spare != Spare.BACKUP) return
+        val main = mainHost(prefs.getString("path", "") == Route.PRIVATE.name && onWifi())
+        Probe.tls(main) { ok ->
+            if (spare == Spare.BACKUP) {
+                if (ok) {
+                    spare = Spare.MAIN
+                    Journal.add(this, Kind.DNS, "Main server restored")
+                    refresh()
+                } else handler.postDelayed(returnTask, SPARE_RETRY)
+            }
+        }
+    }
+
+    private fun onWifi() =
+        cm.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+
+    private fun mainHost(wifi: Boolean) =
+        profileHost(prefs.getString("host", "").orEmpty(), prefs.getString("wifiHost", null), wifi)
+
+    /** Decides between the main and the backup server after the health of this pass is known. */
+    private fun considerSpare(healthy: Boolean, waiting: Boolean, host: String, now: Long) {
+        handler.removeCallbacks(spareTask)
+        if (host != serverInUse) {
+            serverInUse = host
+            badSince = 0L
+        }
+        if (!waiting) badSince = 0L else if (badSince == 0L) badSince = now
+        val available = normalizeHost(prefs.getString("spareHost", "").orEmpty()) != null
+        val waited = if (badSince == 0L) 0L else now - badSince
+        val next = nextSpare(spare, healthy, waited, available)
+        if (next != spare) {
+            spare = next
+            spareAt = now
+            badSince = if (waiting) now else 0L
+            handler.removeCallbacks(returnTask)
+            when (next) {
+                Spare.BACKUP -> {
+                    Journal.add(this, Kind.DNS, "Backup server in use")
+                    handler.postDelayed(returnTask, SPARE_RETRY)
+                }
+                Spare.NEITHER -> Journal.add(this, Kind.ERROR, "Both DNS servers failed")
+                Spare.MAIN -> {}
+            }
+            handler.post(spareTask)
+        } else if (waiting && available) handler.postDelayed(spareTask, spareDelay(spare, waited))
+    }
+
     private fun refresh(command: String = "") {
         if (!prefs.getBoolean("enabled", false)) return
         val net = cm.activeNetwork
@@ -255,12 +355,11 @@ class WatchService : Service() {
         val dns = lp?.dnsServers.orEmpty().map { it.hostAddress }
         val tail = isTail(dns, caps?.ownerUid == tailUid)
         val wifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        val selected =
-            profileHost(
-                prefs.getString("host", "").orEmpty(),
-                prefs.getString("wifiHost", null),
-                wifi,
-            )
+        val sinceBoot = SystemClock.elapsedRealtime()
+        if (spare != Spare.MAIN && sinceBoot - spareAt > SPARE_MEMORY && vpn) spare = Spare.MAIN
+        val backup = normalizeHost(prefs.getString("spareHost", "").orEmpty())
+        val main = mainHost(wifi)
+        val selected = if (spare == Spare.BACKUP && backup != null) backup else main
         val home = matchesHome(wifi, prefs.getString("home", "").orEmpty(), dns)
         val path = route(vpn, tail, net != null, home)
         val now = SystemClock.elapsedRealtime()
@@ -298,22 +397,32 @@ class WatchService : Service() {
         if (oldApp && !app && path == Route.TAIL && guard.front) guard.dismissed = true
         if (app != oldApp) prefs.edit().putBoolean("appBreak", app).apply()
         val appOpen = app && guard.front
+        val oldWifi = prefs.getBoolean("wifiBreak", false)
+        val calm = appBreak(oldWifi, hold, previous, path, command, "wifibreak", "wifigone")
+        if (oldWifi && !calm && path == Route.TAIL && guard.calm) guard.calmDismissed = true
+        if (calm != oldWifi) prefs.edit().putBoolean("wifiBreak", calm).apply()
+        val calmHere = calm && guard.calm
+        if (path == Route.TAIL && previous != Route.TAIL.name) prefs.edit().remove("once").apply()
         // An app break always ends with a reconnect, even when timed reconnection is off.
-        val auto = !hold && !appOpen && (prefs.getBoolean("auto", true) || app)
+        val auto = !hold && !appOpen && !calmHere && (prefs.getBoolean("auto", true) || app || calm)
         val wasStuck =
             command == "stuck" && canPause(path.name, true, auto, canChangeDns(this), tailUid >= 0)
         if (wasStuck) prefs.edit().putInt("strikes", prefs.getInt("strikes", 0) + 1).apply()
-        val minutes = pauseMinutes(prefs.getInt("minutes", 5), prefs.getInt("strikes", 0))
-        val planned =
-            if (command == "appgone" && app) now + APP_RETURN_MS else prefs.getLong("due", 0)
+        val minutes =
+            prefs.getInt("once", 0).takeIf { it in 1..120 }
+                ?: pauseMinutes(prefs.getInt("minutes", 5), prefs.getInt("strikes", 0))
+        val left = command == "appgone" && app || command == "wifigone" && calm
+        val planned = if (left) now + APP_RETURN_MS else prefs.getLong("due", 0)
         var due = deadline(path, auto, planned, now, minutes)
-        val manualConnect = command == "connect" && path in listOf(Route.PRIVATE, Route.HOME)
+        val manualConnect =
+            (command == "connect" || command == "wifijoin" && !hold && !app) &&
+                path in listOf(Route.PRIVATE, Route.HOME)
         if (
-            command in listOf("break", "disconnect", "stuck", "appbreak") &&
+            command in listOf("break", "disconnect", "stuck", "appbreak", "wifibreak") &&
                 canPause(
                     path.name,
                     true,
-                    auto || command == "disconnect" || appOpen,
+                    auto || command == "disconnect" || appOpen || calmHere,
                     canChangeDns(this),
                     tailUid >= 0,
                 )
@@ -325,6 +434,7 @@ class WatchService : Service() {
                     )
                     if (command == "break")
                         Journal.add(this, Kind.VPN, "Break requested · $minutes min")
+                    if (command == "wifibreak") Journal.add(this, Kind.VPN, "Wi-Fi break")
                     if (command == "appbreak") Journal.add(this, Kind.VPN, "App break")
                     if (command == "stuck") {
                         Journal.add(this, Kind.VPN, "Tunnel stalled · $minutes min")
@@ -335,6 +445,10 @@ class WatchService : Service() {
                     Journal.add(this, Kind.ERROR, "Break failed · ${it.javaClass.simpleName}")
                 }
         }
+        val answered =
+            lp?.privateDnsServerName == selected &&
+                lp.isPrivateDnsActive &&
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
         var state =
             when (path) {
                 Route.TAIL -> getString(R.string.label_tailscale_connected)
@@ -342,20 +456,15 @@ class WatchService : Service() {
                 Route.HOME -> getString(R.string.label_trusted_network)
                 Route.OFFLINE -> getString(R.string.label_waiting_for_network)
                 Route.PRIVATE ->
-                    if (
-                        lp?.privateDnsServerName == selected &&
-                            lp.isPrivateDnsActive &&
-                            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ==
-                                true
-                    )
-                        getString(R.string.label_private_dns_active)
+                    if (answered)
+                        getString(
+                            if (selected == main) R.string.label_private_dns_active
+                            else R.string.spare_active
+                        )
                     else getString(R.string.label_connecting_to_private_dns)
             }
         if (command == "appgone" && app) Journal.add(this, Kind.VPN, "App closed")
-        var health =
-            if (path != Route.PRIVATE || state == getString(R.string.label_private_dns_active))
-                Health.OK
-            else Health.WAITING
+        var health = if (path != Route.PRIVATE || answered) Health.OK else Health.WAITING
         try {
             if (path != Route.OFFLINE) applyDns(path == Route.PRIVATE, selected)
         } catch (e: RuntimeException) {
@@ -435,8 +544,8 @@ class WatchService : Service() {
         handler.removeCallbacks(update)
         if (due > now) handler.postDelayed(update, due - now)
         if (manualConnect && !auto) handler.postDelayed(update, 4000)
-        if ("$state:$due:$hold:$appOpen" != last) {
-            last = "$state:$due:$hold:$appOpen"
+        if ("$state:$due:$hold:$appOpen:$calmHere" != last) {
+            last = "$state:$due:$hold:$appOpen:$calmHere"
             val manualOff = hold && path in listOf(Route.PRIVATE, Route.HOME)
             notify.notify(
                 1,
@@ -444,16 +553,24 @@ class WatchService : Service() {
                     when {
                         manualOff -> getString(R.string.off_notice, state)
                         appOpen && path != Route.TAIL -> getString(R.string.app_break_hint)
+                        calmHere && path != Route.TAIL -> getString(R.string.wifi_break_hint)
                         else -> state
                     }
                 ),
             )
         }
         guard.changed(path, health, selected)
+        if (path == Route.PRIVATE)
+            considerSpare(health == Health.OK, health == Health.WAITING, selected, now)
+        else {
+            handler.removeCallbacks(spareTask)
+            badSince = 0L
+        }
         HarborWidget.refresh(this)
     }
 
     override fun onDestroy() {
+        alive = false
         Journal.add(this, Kind.APP, getString(R.string.label_monitor_stopped))
         guard.stop()
         cm.unregisterNetworkCallback(callback)

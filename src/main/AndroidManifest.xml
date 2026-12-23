@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
  <!-- Protection checks and tunnel probes only. See README, Privacy. -->
  <uses-permission android:name="android.permission.INTERNET"/>
  <!-- Optional. The owner grants usage access in Android settings for app breaks. -->
@@ -14,6 +15,14 @@
  <!-- Some systems freeze the foreground service without this exemption. -->
  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
  <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+ <!-- Optional. Wi-Fi rules need the network name, which Android protects as location. -->
+ <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+ <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+ <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+ <uses-feature android:name="android.hardware.location" android:required="false"/>
+ <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+ <uses-feature android:name="android.hardware.location.network" android:required="false"/>
+ <uses-feature android:name="android.hardware.wifi" android:required="false"/>
  <queries><package android:name="com.tailscale.ipn"/><package android:name="moe.shizuku.privileged.api"/>
   <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
  <application android:localeConfig="@xml/locales" android:name=".NobetApp" android:label="@string/app_name" android:allowBackup="false" android:dataExtractionRules="@xml/extraction" android:networkSecurityConfig="@xml/network" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme">
@@ -30,6 +39,15 @@
       android:icon="@drawable/tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
    <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
   </service>
+  <service android:name=".KeeperJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+  <!-- Open to automation apps by design. Off by default, and every request needs the owner's key. -->
+  <receiver android:name=".AutomationReceiver" android:exported="true" tools:ignore="ExportedReceiver">
+   <intent-filter>
+    <action android:name="app.dnsnobeti.action.BREAK"/>
+    <action android:name="app.dnsnobeti.action.DISCONNECT"/>
+    <action android:name="app.dnsnobeti.action.CONNECT"/>
+   </intent-filter>
+  </receiver>
   <receiver android:name=".HarborWidget" android:exported="false" android:label="@string/widget_name">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>

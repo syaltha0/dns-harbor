@@ -497,6 +497,18 @@ class MainActivity : Activity() {
 
     internal fun alert(s: String) = showMessage(s)
 
+    override fun onRequestPermissionsResult(
+        code: Int,
+        permissions: Array<out String>,
+        results: IntArray,
+    ) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        // Background access can only be requested after the first location answer.
+        if (code == 2 && granted(android.Manifest.permission.ACCESS_FINE_LOCATION))
+            requestWifiAccess()
+        if (code in 2..3 && enabled()) watch()
+    }
+
     @Deprecated("Platform activity result")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)

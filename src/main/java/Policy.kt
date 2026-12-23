@@ -100,19 +100,27 @@ fun pauseMinutes(base: Int, strikes: Int): Int {
     return minOf(doubled, maxOf(base, 60)).coerceIn(1, 120)
 }
 
-/** Whether a break belongs to a selected app. A fresh Tailscale connection always ends it. */
+/** The name inside the quotes Android adds, or null when the name is withheld. */
+fun wifiName(raw: String?): String? =
+    raw?.removeSurrounding("\"")?.takeIf {
+        it.isNotBlank() && it != "<unknown ssid>" && it.length <= 64
+    }
+
+/** Whether a break belongs to a selected app or Wi-Fi. A fresh Tailscale connection ends it. */
 fun appBreak(
     active: Boolean,
     held: Boolean,
     previous: String?,
     path: Route,
     command: String,
+    start: String = "appbreak",
+    end: String = "appgone",
 ): Boolean =
     when {
         held -> false
         path == Route.TAIL && previous != null && previous != Route.TAIL.name -> false
-        command == "appbreak" && path in listOf(Route.TAIL, Route.PRIVATE, Route.HOME) -> true
-        command == "appgone" && path == Route.TAIL -> false
+        command == start && path in listOf(Route.TAIL, Route.PRIVATE, Route.HOME) -> true
+        command == end && path == Route.TAIL -> false
         else -> active
     }
 

@@ -12,6 +12,6 @@ For ordinary bugs, include the app version, Android version, the network type, t
 
 ## Local data
 
-App preferences and the bounded diagnostic log are stored in app-private storage. Backup and device transfer are disabled. Network requests are listed in the [guide](docs/guide.md#network-requests). An AdGuard Home login is encrypted with the Android Keystore and never leaves the device except to that server. Settings backups contain your DNS hostname. Imported DNS data stays in memory until closed or the activity is destroyed. Files exported via the Android document picker are outside app storage and must be removed separately.
+App preferences and the bounded diagnostic log are stored in app-private storage. Backup and device transfer are disabled. Network requests are listed in the [guide](docs/guide.md#network-requests). AdGuard Home logins and AdGuard DNS keys are encrypted with the Android Keystore and are sent only to that service. The automation receiver is exported by design. It is off by default and ignores requests without the generated key. Settings backups contain your DNS hostname. Imported DNS data stays in memory until closed or the activity is destroyed. Files exported via the Android document picker are outside app storage and must be removed separately.
 
 Disable switching before uninstalling the app or revoking the ADB permission.

@@ -14,6 +14,9 @@ import java.util.concurrent.Executors
 
 private const val LIVE_INTERVAL = 4_000L
 
+/** A shared service, so ask it less often. */
+private const val CLOUD_INTERVAL = 10_000L
+
 /** Rows stay in memory only and disappear with the process. */
 internal object LiveFeed {
     val io = Executors.newSingleThreadExecutor()
@@ -36,12 +39,113 @@ internal object LiveFeed {
 private fun MainActivity.explain(error: HomeError) =
     getString(
         when (error) {
-            HomeError.LOGIN -> R.string.home_error_login
-            HomeError.NETWORK -> R.string.home_error_network
-            HomeError.ANSWER -> R.string.home_error_answer
+            HomeError.LOGIN ->
+                if (querySource() == 1) R.string.cloud_error_login else R.string.home_error_login
+            HomeError.NETWORK ->
+                if (querySource() == 1) R.string.cloud_error_network
+                else R.string.home_error_network
+            HomeError.ANSWER ->
+                if (querySource() == 1) R.string.cloud_error_answer else R.string.home_error_answer
             HomeError.ROUTE -> R.string.home_error_route
         }
     )
+
+/** 0 is AdGuard Home, 1 is AdGuard DNS. */
+internal fun MainActivity.querySource() = prefs.getInt("querySource", 0).coerceIn(0, 1)
+
+/** Lets the owner move between the two services. */
+internal fun MainActivity.sourceTabs() {
+    val tabs = grid()
+    listOf(R.string.home_title, R.string.cloud_title).forEachIndexed { i, name ->
+        tabs.weight(
+            button(getString(name), querySource() == i) {
+                if (querySource() != i) {
+                    prefs.edit().putInt("querySource", i).apply()
+                    LiveFeed.reset()
+                    LiveFeed.filter = 0
+                }
+                switchPage(4, true)
+            },
+            if (i == 0) 0 else 7,
+        )
+    }
+    screen.add(tabs, 8)
+}
+
+internal fun MainActivity.sourceReady() =
+    if (querySource() == 1) cloudKey.exists(this) else HomeStore.exists(this)
+
+internal fun MainActivity.cloudIntro() {
+    val box = panel()
+    box.label(getString(R.string.cloud_title), 18, ink, 0, true)
+    box.label(getString(R.string.cloud_intro), 14, muted, 6)
+    box.add(button(getString(R.string.home_connect), true) { cloudSheet() }, 14)
+}
+
+internal fun MainActivity.cloudSheet() {
+    val old = cloudKey.exists(this)
+    sheet(R.string.cloud_title) { box, dialog ->
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        box.label(getString(R.string.cloud_help), 14, muted, 7)
+        val field =
+            EditText(this).apply {
+                fieldStyle(this, bg)
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                transformationMethod = PasswordTransformationMethod.getInstance()
+                hint = getString(R.string.cloud_key)
+            }
+        box.add(field, 12)
+        val warning = box.label("", 14, errorTone, 8).apply { visibility = View.GONE }
+        lateinit var save: Button
+        save =
+            button(getString(R.string.home_connect), true) {
+                val key = field.text.toString().trim().removePrefix("ApiKey ").trim()
+                if (!Regex("[A-Za-z0-9._~+/=-]{8,256}").matches(key)) {
+                    warning.text = getString(R.string.cloud_error_key)
+                    warning.visibility = View.VISIBLE
+                    return@button
+                }
+                save.isEnabled = false
+                save.text = getString(R.string.home_connecting)
+                LiveFeed.io.execute {
+                    val outcome = runCatching { CloudDns(key).queries() }
+                    runOnUiThread {
+                        if (isDestroyed || !dialog.isShowing) return@runOnUiThread
+                        outcome
+                            .onSuccess {
+                                cloudKey.save(this, key)
+                                LiveFeed.reset()
+                                LiveFeed.rows = it
+                                LiveFeed.fetched = SystemClock.elapsedRealtime()
+                                dialog.dismiss()
+                                switchPage(4)
+                                alert(getString(R.string.cloud_connected))
+                            }
+                            .onFailure {
+                                save.isEnabled = true
+                                save.text = getString(R.string.home_connect)
+                                warning.text =
+                                    explain((it as? HomeException)?.reason ?: HomeError.NETWORK)
+                                warning.visibility = View.VISIBLE
+                            }
+                    }
+                }
+            }
+        box.add(save, 14, 52)
+        if (old)
+            box.add(
+                button(getString(R.string.home_forget)) {
+                    dialog.dismiss()
+                    cloudKey.clear(this)
+                    LiveFeed.reset()
+                    switchPage(4, true)
+                    alert(getString(R.string.home_forgotten))
+                },
+                8,
+            )
+    }
+}
 
 /** Offers the live connection next to the existing file import. */
 internal fun MainActivity.homeIntro() {
@@ -178,19 +282,29 @@ private fun MainActivity.querySheet(q: LiveQuery) {
         line(R.string.home_client, q.client)
         line(R.string.home_type, q.type)
         line(R.string.home_rule, q.rule)
-        box.label(getString(R.string.home_rule_help), 13, muted, 12)
+        box.label(
+            getString(
+                if (q.server.isEmpty()) R.string.home_rule_help else R.string.cloud_rule_help
+            ),
+            13,
+            muted,
+            12,
+        )
         lateinit var change: Button
         change =
             button(getString(if (q.blocked) R.string.home_allow else R.string.home_block), true) {
-                val server = HomeStore.load(this) ?: return@button
-                if (!HomeStore.reachable(this, server)) {
+                val login = if (q.server.isEmpty()) HomeStore.load(this) else null
+                val source =
+                    if (login != null) AdGuardHome(login)
+                    else CloudDns(cloudKey.load(this) ?: return@button)
+                if (login != null && !HomeStore.reachable(this, login)) {
                     dialog.dismiss()
                     alert(explain(HomeError.ROUTE))
                     return@button
                 }
                 change.isEnabled = false
                 LiveFeed.io.execute {
-                    val outcome = runCatching { AdGuardHome(server).setRule(q.host, !q.blocked) }
+                    val outcome = runCatching { source.setRule(q, !q.blocked) }
                     runOnUiThread {
                         if (isDestroyed) return@runOnUiThread
                         dialog.dismiss()
@@ -216,21 +330,30 @@ private fun MainActivity.querySheet(q: LiveQuery) {
 
 /** Live list from the owner's AdGuard Home. Polls only while this page is on screen. */
 internal fun MainActivity.liveQueries() {
-    val server = HomeStore.load(this)
-    if (server == null) {
-        HomeStore.clear(this)
-        homeIntro()
+    val cloud = querySource() == 1
+    val login = if (cloud) null else HomeStore.load(this)
+    val key = if (cloud) cloudKey.load(this) else null
+    if (login == null && key == null) {
+        // The key store entry is gone, for example after a restore to another phone.
+        if (cloud) cloudKey.clear(this) else HomeStore.clear(this)
+        if (cloud) cloudIntro() else homeIntro()
         return
     }
+    val source: QuerySource = if (login != null) AdGuardHome(login) else CloudDns(key!!)
     val head = row()
     val state =
         text("", 13, muted).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE }
     head.weight(state)
-    head.addView(icon("dial", getString(R.string.home_title)) { homeSheet() })
+    head.addView(
+        icon("dial", getString(if (cloud) R.string.cloud_title else R.string.home_title)) {
+            if (cloud) cloudSheet() else homeSheet()
+        }
+    )
     screen.add(head, 8)
     val filters = grid()
     val names = listOf(R.string.every_kind, R.string.label_blocked, R.string.home_this_phone)
-    names.forEachIndexed { i, name ->
+    // AdGuard DNS reports devices by account name, not by address.
+    names.take(if (cloud) 2 else 3).forEachIndexed { i, name ->
         filters.weight(
             button(getString(name), LiveFeed.filter == i) {
                 LiveFeed.filter = i
@@ -275,7 +398,9 @@ internal fun MainActivity.liveQueries() {
         if (rows.isEmpty() && LiveFeed.fetched > 0)
             body.label(
                 getString(
-                    if (LiveFeed.filter == 2 && LiveFeed.rows.isNotEmpty()) R.string.home_not_found
+                    if (cloud && LiveFeed.rows.isEmpty()) R.string.cloud_empty
+                    else if (LiveFeed.filter == 2 && LiveFeed.rows.isNotEmpty())
+                        R.string.home_not_found
                     else R.string.label_no_matches
                 ),
                 14,
@@ -295,10 +420,17 @@ internal fun MainActivity.liveQueries() {
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
             }
-            group.label("${q.type} · ${q.client}", 12, muted, 2).apply {
-                maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }
+            group
+                .label(
+                    listOf(q.type, q.client).filter { it.isNotBlank() }.joinToString(" · "),
+                    12,
+                    muted,
+                    2,
+                )
+                .apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
             line.weight(group, 10)
             line.addView(
                 text(clock.format(Date(q.at)), 12, muted).apply {
@@ -344,15 +476,19 @@ internal fun MainActivity.liveQueries() {
     )
     refresh = {
         val now = SystemClock.elapsedRealtime()
-        if (!LiveFeed.busy && now - LiveFeed.asked >= LIVE_INTERVAL) {
+        if (
+            !LiveFeed.busy && now - LiveFeed.asked >= if (cloud) CLOUD_INTERVAL else LIVE_INTERVAL
+        ) {
             LiveFeed.asked = now
-            if (!HomeStore.reachable(this, server)) LiveFeed.error = HomeError.ROUTE
+            if (login != null && !HomeStore.reachable(this, login)) LiveFeed.error = HomeError.ROUTE
             else {
                 LiveFeed.busy = true
                 LiveFeed.io.execute {
-                    val outcome = runCatching { AdGuardHome(server).queries() }
+                    val outcome = runCatching { source.queries() }
                     runOnUiThread {
                         LiveFeed.busy = false
+                        // The owner may have changed the source meanwhile.
+                        if ((querySource() == 1) != cloud) return@runOnUiThread
                         outcome
                             .onSuccess {
                                 LiveFeed.rows = it

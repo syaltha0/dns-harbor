@@ -98,6 +98,16 @@ constructor(
                 line(5, -3, 7, 0)
                 line(7, 0, 10, 0)
             }
+            "check" -> {
+                c.drawCircle(0f, 0f, 9f, p)
+                line(-4, 0, -1, 3)
+                line(-1, 3, 4, -3)
+            }
+            "alert" -> {
+                c.drawCircle(0f, 0f, 9f, p)
+                line(0, -5, 0, 1)
+                c.drawPoint(0f, 4.6f, p)
+            }
             "info" -> {
                 c.drawCircle(0f, 0f, 9f, p)
                 line(0, -1, 0, 4)

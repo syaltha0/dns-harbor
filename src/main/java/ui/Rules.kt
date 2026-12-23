@@ -56,6 +56,8 @@ internal fun MainActivity.automation() {
     duration.contentDescription = getString(R.string.label_reconnect_delay) + " · " + duration.text
     delay.add(duration, 12)
     smartPanel()
+    wifiPanel()
+    automationPanel()
     val home = panel()
     home.label(getString(R.string.label_trusted_wifi), 17, ink, 0, true)
     home.label(getString(R.string.label_keep_network_dns_when_this_server), 14, muted, 6)
