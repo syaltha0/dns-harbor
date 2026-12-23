@@ -6,7 +6,7 @@ Manual mode needs no privileged grant. The optional Shizuku setup uses a non-per
 
 ## Reporting an issue
 
-For security vulnerabilities, use GitHub private vulnerability reporting if available. Otherwise open an issue requesting a private contact method, without posting exploit details or personal data.
+Report security vulnerabilities [privately on GitHub](https://github.com/syaltha0/dns-harbor/security/advisories/new). Only the maintainer can read the report. Please do not open a public issue.
 
 For ordinary bugs, include the app version, Android version, the network type, the expected behavior and the steps to reproduce. You can save a report from Logs. Review it before sharing. Reports contain timestamps and device configuration details. Never attach a DNS query file, a personal DNS hostname, a keystore, credentials or an unredacted system log.
 

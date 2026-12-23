@@ -9,7 +9,7 @@
     <string name="stuck_title">Tailscale yanıt vermedi</string>
     <string name="stuck_body">Özel DNS’e geçildi. Tailscale %1$d dk sonra yeniden denenecek.</string>
     <string name="check_title">Koruma testi</string>
-    <string name="check_help">Altı Google ve Xiaomi telemetri adresini sorgular, DNS sunucunun bunları engelleyip engellemediğini gösterir.</string>
+    <string name="check_help">Bilinen Google ve Xiaomi telemetri adreslerini ve senin eklediklerini sorgular, DNS sunucunun bunları engelleyip engellemediğini gösterir.</string>
     <string name="check_ok">%1$d adresin tümü engelleniyor</string>
     <string name="check_leak">%2$d adresten %1$d tanesi engellenmiyor</string>
     <string name="check_unknown">Test tamamlanamadı</string>
@@ -21,11 +21,10 @@
     <string name="check_running">Test ediliyor…</string>
     <string name="smart_title">Otomatik koruma</string>
     <string name="battery_allow">Arka planda çalışmasına izin ver</string>
-    <string name="battery_help">Pil kısıtlaması, uygulama ekranda değilken onu dondurabilir. Bu durumda DNS geçişi ve otomatik molalar gecikir. Açılan ekranda izin ver ya da “Kısıtlama yok” seçeneğini işaretle.</string>
+    <string name="battery_help">Pil kısıtlaması, uygulama ekranda değilken onu dondurabilir. Bu durumda DNS geçişi ve otomatik molalar gecikir. Açılan ekranda izin ver ya da “Kısıtlama yok” seçeneğini seç.</string>
     <string name="stuck_toggle">Tailscale takılınca düzelt</string>
     <string name="stuck_help">Tailscale bağlıyken DNS yanıt vermezse Tailscale’i kapatıp açar. İki deneme işe yaramazsa özel DNS’e geçer, Tailscale’i sonra yeniden dener.</string>
     <string name="stuck_needs_auto">Otomatik dönüş kapalıyken yalnız Tailscale kapatılıp açılır, özel DNS’e geçilmez.</string>
-    <string name="leak_toggle">Koruma uyarıları</string>
     <string name="leak_help">Özel DNS bağlanmazsa ya da telemetri adresleri engellenmezse bildirim gönderir.</string>
     <string name="apps_title">Uygulamaya göre mola</string>
     <string name="apps_help">Seçtiğin uygulama açılınca Tailscale kapanır, uygulamadan çıktıktan 15 saniye sonra geri gelir.</string>
@@ -49,7 +48,6 @@
     <string name="log_check_ok">Koruma testi başarılı</string>
     <string name="log_check_unknown">Koruma testi tamamlanamadı</string>
     <string name="log_check_leak">Telemetri adresleri engellenmiyor</string>
-    <string name="log_stuck">Tailscale yanıt vermedi</string>
     <string name="log_app_break">Uygulama için mola başladı</string>
     <string name="log_app_gone">Uygulama kapandı, mola bitiyor</string>
     <string name="log_restored">Ayarlar yedekten geri yüklendi</string>
@@ -57,7 +55,7 @@
     <string name="color_amber">Kehribar</string>
     <string name="color_rose">Gül</string>
     <string name="color_olive">Zeytin</string>
-    <string name="color_iris">Süsen</string>
+    <string name="color_iris">İris</string>
     <string name="color_slate">Arduvaz</string>
     <string name="restore_title">Ayarlar geri yüklensin mi?</string>
     <string name="restore_now">Geri yükle</string>

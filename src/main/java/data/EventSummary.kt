@@ -68,14 +68,14 @@ fun Context.eventTitle(row: Entry): String {
                 when {
                     s == "Stay disconnected" -> R.string.stay_off_event
                     s.startsWith("Break requested") -> R.string.log_paused
-                    s.startsWith("Tunnel stalled") -> R.string.log_stuck
+                    s.startsWith("Tunnel stalled") -> R.string.stuck_title
                     s == "Tunnel restarted" -> R.string.log_restart
                     s == "App break" -> R.string.log_app_break
                     s == "Wi-Fi break" -> R.string.log_wifi_break
                     s == "App closed" -> R.string.log_app_gone
                     s.startsWith("Reconnected") ||
                         s == "Tailscale bağlı" ||
-                        s == "Tailscale connected" -> R.string.log_connected
+                        s == "Tailscale connected" -> R.string.label_tailscale_connected
                     s.startsWith("Connect requested") ||
                         s == "Connecting to Tailscale" ||
                         s == "Tailscale bağlantısı istendi" -> R.string.log_resume

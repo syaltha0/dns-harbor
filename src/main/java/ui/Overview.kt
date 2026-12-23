@@ -27,9 +27,9 @@ internal fun MainActivity.dashboard() {
     val statusLine = row()
     val dot = View(this).apply { background = surface(accent, 8) }
     statusLine.addView(dot, dp(10), dp(10))
-    val status = text("", 21, ink, true)
-    status.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-    statusLine.weight(status, 10)
+    val headline = text("", 21, ink, true)
+    headline.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    statusLine.weight(headline, 10)
     val timer = text("", 18, accent, true)
     timer.typeface = Typeface.MONOSPACE
     statusLine.addView(timer)
@@ -48,7 +48,7 @@ internal fun MainActivity.dashboard() {
                     watch()
                     switchPage(0, true)
                 }
-                "rules" -> switchPage(1)
+
                 "network" -> switchPage(3)
                 "break",
                 "connect" -> watch(command)
@@ -109,7 +109,8 @@ internal fun MainActivity.dashboard() {
     val cm = getSystemService(android.net.ConnectivityManager::class.java)!!
     refresh = {
         val path = prefs.getString("path", "").orEmpty()
-        val state = prefs.getString("state", getString(R.string.label_checking_network)).orEmpty()
+        val status = Status.of(prefs.getString("state", null))
+        val state = getString(status?.text ?: R.string.label_checking_network)
         val left = remainingSeconds(prefs.getLong("due", 0), SystemClock.elapsedRealtime())
         val held = pref("stayOff", false)
         val forApp = pref("appBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
@@ -121,14 +122,7 @@ internal fun MainActivity.dashboard() {
                 (pref("auto") || pref("appBreak", false) || pref("wifiBreak", false)) &&
                 left > 0 &&
                 path in listOf("HOME", "PRIVATE")
-        val ok =
-            state in
-                listOf(
-                    getString(R.string.label_tailscale_connected),
-                    getString(R.string.label_private_dns_active),
-                    getString(R.string.spare_active),
-                    getString(R.string.label_trusted_network),
-                )
+        val ok = status?.good == true
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
         val valid =
             caps?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
@@ -142,11 +136,11 @@ internal fun MainActivity.dashboard() {
                 paused && ok -> getString(R.string.stay_off_event)
                 else -> state
             }
-        if (status.text != title) {
-            status.text = title
+        if (headline.text != title) {
+            headline.text = title
             if (motion) {
-                status.alpha = .4f
-                status.animate().alpha(1f).setDuration(220).start()
+                headline.alpha = .4f
+                headline.animate().alpha(1f).setDuration(220).start()
             }
         }
         val healthy = enabled() && ready && ok && valid
@@ -180,8 +174,7 @@ internal fun MainActivity.dashboard() {
                 !ready -> "setup"
                 !enabled() -> "enable"
                 path == "TAIL" -> if (pref("auto")) "break" else "disconnect"
-                path in listOf("PRIVATE", "HOME") &&
-                    state != getString(R.string.label_tailscale_is_not_installed) -> "connect"
+                path in listOf("PRIVATE", "HOME") && status != Status.NOT_INSTALLED -> "connect"
                 else -> "network"
             }
         primary.text =
@@ -191,7 +184,7 @@ internal fun MainActivity.dashboard() {
                 "setup" -> getString(R.string.label_finish_setup)
                 "enable" -> getString(R.string.label_enable_dns_switching)
                 "break" -> getString(R.string.duration, minutes)
-                "rules" -> getString(R.string.label_set_up_reconnection)
+
                 "connect" -> getString(R.string.label_connect_now)
                 else -> getString(R.string.label_check_connection)
             }

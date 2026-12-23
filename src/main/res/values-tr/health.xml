@@ -1,7 +1,7 @@
 <resources>
     <string name="keeper_title">Koruma durdu</string>
     <string name="keeper_body">Sistem DNS Nöbeti’ni kapattı ve yeniden başlamasına izin vermedi. Korumayı açmak için dokun.</string>
-    <string name="log_revived">Bekçi korumayı yeniden başlattı</string>
+    <string name="log_revived">Sistemin kapattığı koruma yeniden başlatıldı</string>
     <string name="log_automation">Otomasyon uygulamasından istek geldi</string>
     <string name="log_wifi_break">Bu Wi-Fi’de Tailscale kapatıldı</string>
     <string name="log_spare">Yedek DNS sunucusuna geçildi</string>
@@ -17,9 +17,8 @@
     <string name="wifi_title">Wi-Fi kuralları</string>
     <string name="wifi_help">Seçtiğin ağlarda Tailscale’i kapatır, ağdan ayrılınca geri açar.</string>
     <string name="wifi_access">Konum erişimine izin ver</string>
-    <string name="wifi_access_body">Android, Wi-Fi adlarını konum bilgisi sayıyor. Önce “Uygulamayı kullanırken”, sonra “Her zaman izin ver” seçeneğini seç. Ağ adları bu telefonda kalır, günlüğe yazılmaz. Bulunduğun yer okunmaz.</string>
-    <string name="wifi_access_missing">Wi-Fi kuralları için konum erişimi “Her zaman” olmalı ve telefonun konumu açık olmalı.</string>
-    <string name="wifi_next">Devam</string>
+    <string name="wifi_access_body">Android, Wi-Fi adlarını konum bilgisi sayıyor. Önce “Uygulamayı kullanırken”, sonra “Her zaman izin ver” seçeneğini seç. Ağ adları bu cihazda kalır, günlüğe yazılmaz. Bulunduğun yer okunmaz.</string>
+    <string name="wifi_access_missing">Wi-Fi kuralları için konum erişimi “Her zaman” olmalı ve cihazın konumu açık olmalı.</string>
     <string name="wifi_off_title">Tailscale’in kapalı kalacağı ağlar</string>
     <string name="wifi_none">Ağ eklemek için önce ona bağlan.</string>
     <string name="wifi_add">%1$s ağını ekle</string>
@@ -48,8 +47,8 @@
     <string name="health_service">Koruma çalışıyor</string>
     <string name="health_service_why">İzleme kapalı olduğu için DNS değiştirilmiyor.</string>
     <string name="health_background">Arka planda çalışma</string>
-    <string name="health_start">Telefonla birlikte başlama</string>
-    <string name="health_start_why">Denemek için telefonu bir kez yeniden başlat. Koruma kendiliğinden açılmazsa sistem ayarlarından otomatik başlatmaya izin ver.</string>
+    <string name="health_start">Cihazla birlikte başlama</string>
+    <string name="health_start_why">Denemek için cihazı bir kez yeniden başlat. Koruma kendiliğinden açılmazsa sistem ayarlarından otomatik başlatmaya izin ver.</string>
     <string name="health_notifications">Bildirimler</string>
     <string name="health_notifications_why">Koruma aksadığında uyarı göremezsin.</string>
     <string name="health_alarm">Tam zamanlı alarm</string>
@@ -62,7 +61,7 @@
     <string name="health_wifi_why">Wi-Fi kuralları için konum erişimi “Her zaman” olmalı.</string>
     <string name="cloud_title">AdGuard DNS</string>
     <string name="cloud_intro">Molalarda AdGuard DNS hesabının yanıtladığı sorguları gör, istediğin adresi buradan engelle ya da izin ver.</string>
-    <string name="cloud_help">AdGuard DNS panelinde Hesap ayarları → API anahtarları bölümünden bir anahtar oluştur. Anahtar bu telefonda şifreli saklanır, yedek dosyasına girmez. Panelde sorgu günlüğü açık olmalı.</string>
+    <string name="cloud_help">AdGuard DNS panelinde Hesap ayarları → API anahtarları bölümünden bir anahtar oluştur. Anahtar bu cihazda şifreli saklanır, yedek dosyasına girmez. Panelde sorgu günlüğü açık olmalı.</string>
     <string name="cloud_key">API anahtarı</string>
     <string name="cloud_connected">AdGuard DNS bağlandı</string>
     <string name="cloud_empty">Son 24 saatte sorgu yok. AdGuard DNS panelinde sorgu günlüğü kapalı olabilir.</string>

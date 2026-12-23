@@ -48,7 +48,10 @@ class HarborWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_root, open)
                 setTextViewText(
                     R.id.widget_state,
-                    if (ready) p.getString("state", null) ?: c.getString(R.string.app_name)
+                    if (ready)
+                        c.getString(
+                            Status.of(p.getString("state", null))?.text ?: R.string.app_name
+                        )
                     else c.getString(R.string.label_switching_off),
                 )
                 setTextViewText(
@@ -57,8 +60,8 @@ class HarborWidget : AppWidgetProvider() {
                         when (action) {
                             "break" -> R.string.widget_break
                             "disconnect" -> R.string.widget_off
-                            "connect" -> R.string.widget_connect
-                            else -> R.string.widget_open
+                            "connect" -> R.string.home_connect
+                            else -> R.string.label_open
                         }
                     ),
                 )

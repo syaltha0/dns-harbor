@@ -67,7 +67,7 @@ internal fun MainActivity.diagnostics() {
     tools.label(getString(R.string.net_tools), 17, ink, 0, true)
     tools.add(
         button(getString(R.string.open_tailscale)) {
-            val app = packageManager.getLaunchIntentForPackage("com.tailscale.ipn")
+            val app = packageManager.getLaunchIntentForPackage(TAILSCALE)
             if (app == null) alert(getString(R.string.label_tailscale_is_not_installed))
             else startActivity(app)
         },

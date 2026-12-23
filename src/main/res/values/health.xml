@@ -1,7 +1,7 @@
 <resources>
     <string name="keeper_title">Protection stopped</string>
     <string name="keeper_body">The system closed DNS Harbor and did not let it start again. Tap to open the app and turn protection back on.</string>
-    <string name="log_revived">Protection restarted by the watchdog</string>
+    <string name="log_revived">Protection restarted after the system closed it</string>
     <string name="log_automation">Request from an automation app</string>
     <string name="log_wifi_break">Tailscale turned off for this Wi-Fi</string>
     <string name="log_spare">Backup DNS server in use</string>
@@ -17,10 +17,9 @@
     <string name="wifi_title">Wi-Fi rules</string>
     <string name="wifi_help">Turns Tailscale off on the networks you choose and back on when you leave.</string>
     <string name="wifi_access">Allow location access</string>
-    <string name="wifi_access_body">Android protects Wi-Fi names as location. Choose While using the app first, then Allow all the time. Names stay on this phone and are never logged. Your position is not read.</string>
+    <string name="wifi_access_body">Android protects Wi-Fi names as location. Choose While using the app first, then Allow all the time. Names stay on this device and are never logged. Your position is not read.</string>
     <string name="wifi_access_missing">Wi-Fi rules need location access set to Allow all the time, and location turned on.</string>
-    <string name="wifi_next">Continue</string>
-    <string name="wifi_off_title">Tailscale stays off on</string>
+    <string name="wifi_off_title">Networks without Tailscale</string>
     <string name="wifi_none">Connect to a Wi-Fi network to add it.</string>
     <string name="wifi_add">Add %1$s</string>
     <string name="wifi_on">Turn on for other networks</string>
@@ -48,8 +47,8 @@
     <string name="health_service">Protection running</string>
     <string name="health_service_why">The monitor is off, so DNS is not switched.</string>
     <string name="health_background">Background activity</string>
-    <string name="health_start">Starts with the phone</string>
-    <string name="health_start_why">Restart the phone once to test this. If protection does not start on its own, allow auto-start in the system settings.</string>
+    <string name="health_start">Starts with the device</string>
+    <string name="health_start_why">Restart the device once to test this. If protection does not start on its own, allow auto-start in the system settings.</string>
     <string name="health_notifications">Notifications</string>
     <string name="health_notifications_why">Alerts about missing protection stay hidden.</string>
     <string name="health_alarm">Exact alarms</string>
@@ -62,7 +61,7 @@
     <string name="health_wifi_why">Wi-Fi rules need location access all the time.</string>
     <string name="cloud_title">AdGuard DNS</string>
     <string name="cloud_intro">See the queries your AdGuard DNS account answered during breaks, and block or allow an address from here.</string>
-    <string name="cloud_help">Create an API key in the AdGuard DNS dashboard under Account settings → API keys. The key is encrypted on this phone and is not included in backups. The query log must be on in the dashboard.</string>
+    <string name="cloud_help">Create an API key in the AdGuard DNS dashboard under Account settings → API keys. The key is encrypted on this device and is not included in backups. The query log must be on in the dashboard.</string>
     <string name="cloud_key">API key</string>
     <string name="cloud_connected">Connected to AdGuard DNS</string>
     <string name="cloud_empty">No queries in the last 24 hours. The query log may be off in the AdGuard DNS dashboard.</string>

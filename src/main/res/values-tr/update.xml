@@ -12,10 +12,10 @@
     <string name="update_loading">İndiriliyor… %%%1$d</string>
     <string name="update_confirm">Android güncellemeyi onaylamanı isteyecek. Ayarların değişmez.</string>
     <string name="update_permission">Açılan ekranda DNS Nöbeti’nin uygulama yüklemesine izin ver, sonra dönüp yeniden dene.</string>
-    <string name="update_auto">Güncellemeleri denetle</string>
+    <string name="update_auto">Güncellemeleri kontrol et</string>
     <string name="update_auto_help">Günde bir kez GitHub’a sorar. Onayın olmadan hiçbir şey yüklenmez.</string>
-    <string name="update_now">Şimdi denetle</string>
-    <string name="update_checking">Denetleniyor…</string>
+    <string name="update_now">Şimdi kontrol et</string>
+    <string name="update_checking">Kontrol ediliyor…</string>
     <string name="update_none">En güncel sürümü kullanıyorsun</string>
     <string name="update_error_network">GitHub’a ulaşılamıyor. Daha sonra yeniden dene.</string>
     <string name="update_error_damaged">İndirilen dosya yayımlanan dosyayla eşleşmediği için silindi.</string>

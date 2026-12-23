@@ -1,6 +1,5 @@
 <resources>
     <string name="label_back">"Geri"</string>
-    <string name="label_settings">"Ayarlar"</string>
     <string name="label_open">"Aç"</string>
     <string name="label_5_min">"+5 dk"</string>
     <string name="label_delay_reconnection_by_five_minutes">"Dönüşü beş dakika ertele"</string>
@@ -20,7 +19,7 @@
     <string name="label_choose_a_server_and_check_the">"Bir sunucu seç ve sistem iznini kontrol et."</string>
     <string name="label_using_android_dns_settings">"Android’in kendi DNS ayarı kullanılıyor."</string>
     <string name="label_android_has_not_verified_internet_access">"Android henüz internet erişimini doğrulamadı."</string>
-    <string name="label_tailscale_will_reconnect_when_the_timer">"Süre bitince Tailscale’e dönülecek."</string>
+    <string name="label_tailscale_will_reconnect_when_the_timer">"Süre bitince Tailscale yeniden bağlanır."</string>
     <string name="label_private_dns_takes_over_during_a">"Molada özel DNS devreye girer."</string>
     <string name="label_this_vpn_will_stay_connected">"Bu VPN’e müdahale edilmeyecek."</string>
     <string name="label_keeping_the_dns_settings_from_this">"Ağın sağladığı DNS korunuyor."</string>
@@ -28,7 +27,6 @@
     <string name="label_tailscale_is_not_installed">"Tailscale yüklü değil"</string>
     <string name="label_finish_setup">"Kurulumu tamamla"</string>
     <string name="label_enable_dns_switching">"DNS geçişini aç"</string>
-    <string name="label_set_up_reconnection">"Dönüşü ayarla"</string>
     <string name="label_connect_now">"Şimdi bağlan"</string>
     <string name="label_check_connection">"Bağlantıyı incele"</string>
     <string name="label_system_settings">"Sistem ayarları"</string>
@@ -44,17 +42,16 @@
     <string name="label_exact">"Tam zamanlı"</string>
     <string name="label_android_may_delay_the_alarm">"Android geciktirebilir"</string>
     <string name="label_turn_off_to_restore_your_previous">"Kapatınca önceki sistem ayarı geri gelir."</string>
-    <string name="label_choose_a_server_and_grant_dns">"Sunucu ve DNS izni gerekli"</string>
-    <string name="label_tailscale_will_wait_while_another_vpn">"Farklı bir VPN açıkken Tailscale başlatılmaz."</string>
+    <string name="label_choose_a_server_and_grant_dns">"Bir sunucu seç ve DNS izni ver."</string>
+    <string name="label_tailscale_will_wait_while_another_vpn">"Başka bir VPN açıkken Tailscale bağlanmaz."</string>
     <string name="label_reconnect_to_tailscale">"Tailscale’e dönüş"</string>
     <string name="label_changing_the_delay_restarts_the_timer">"Süreyi değiştirince sayaç baştan başlar."</string>
     <string name="label_reconnect_delay">"Bekleme süresi"</string>
     <string name="label_trusted_wifi">"Güvenilen Wi-Fi"</string>
     <string name="label_keep_network_dns_when_this_server">"Ağın sunduğu DNS adresi eşleşirse Özel DNS’e geçilmez. Bu seçenek ağın kimliğini doğrulamaz."</string>
-    <string name="label_edit_local_dns">"Kayıtlı DNS’i düzenle"</string>
+    <string name="label_edit_local_dns">"Yerel DNS’i düzenle"</string>
     <string name="label_add_local_dns">"Yerel DNS ekle"</string>
     <string name="label_add_break_tile_to_quick_settings">"Hızlı ayarlara mola düğmesi ekle"</string>
-    <string name="label_tailscale_break">"Tailscale molası"</string>
     <string name="label_tile_added">"Düğme eklendi"</string>
     <string name="label_tile_already_added">"Düğme zaten ekli"</string>
     <string name="label_you_can_also_add_the_tile">"Hızlı ayarlar panelinden de ekleyebilirsin"</string>
@@ -88,7 +85,7 @@
     <string name="label_animations">"Animasyonlar"</string>
     <string name="label_respects_system_motion_settings">"Sistem hareket ayarlarına uyar."</string>
     <string name="label_landscape">"Manzara"</string>
-    <string name="label_compact_layout">"Sıkı yerleşim"</string>
+    <string name="label_compact_layout">"Kompakt görünüm"</string>
     <string name="label_diagnostics">"Tanılama kaydı"</string>
     <string name="label_keep_up_to_3000_events_on">"Cihazda en çok 3.000 olay tutulur. Eski kayıtları Günlük bölümünden silebilirsin."</string>
     <string name="label_keep_events_for">"Saklama süresi"</string>
@@ -99,10 +96,9 @@
     <string name="label_allow_exact_alarms">"Tam zamanlı alarma izin ver"</string>
     <string name="label_exact_alarms_enabled">"Tam zamanlı alarm açık."</string>
     <string name="label_allow_notifications">"Bildirimlere izin ver"</string>
-    <string name="label_dns_harbor">"DNS Nöbeti"</string>
     <string name="label_dns_profile">"DNS profili"</string>
     <string name="label_check_permissions">"İzinleri kontrol et"</string>
-    <string name="label_switch_to_your_chosen_dns_server">"Tailscale’e ara verdiğinde telefonun seçtiğin DNS sunucusuna geçsin. Süre dolunca otomatik bağlansın."</string>
+    <string name="label_switch_to_your_chosen_dns_server">"Tailscale’e ara verdiğinde cihazın, seçtiğin DNS sunucusuna geçer. Süre dolunca Tailscale kendiliğinden bağlanır."</string>
     <string name="label_the_default_is_5_minutes_change">"Başlangıç süresi 5 dakika. Kurallar bölümünden değiştirebilirsin."</string>
     <string name="label_diagnostic_log">"Tanılama günlüğü"</string>
     <string name="label_store_network_events_and_errors_on">"Ağ olayları ve hatalar bu cihazda saklanır. DNS sorguları otomatik kaydedilmez."</string>
@@ -127,7 +123,7 @@
     <string name="label_up_to_4_mb_and_5000">"En çok 4 MB ve 5.000 satır. Sorgular bellekte kalır ve destek raporuna eklenmez."</string>
     <string name="label_save_report">"Rapor kaydet"</string>
     <string name="label_diagnostic_report">"Tanılama raporu"</string>
-    <string name="label_includes_times_network_type_permissions_connection">"Saatler, ağ türü, izinler, bağlantı değişiklikleri ve hata kodları eklenir. Adresler ve içe aktarılan sorgular eklenmez."</string>
+    <string name="label_includes_times_network_type_permissions_connection">"Kayıt zamanları, ağ türü, izinler, bağlantı değişiklikleri ve hata kodları eklenir. Adresler ve içe aktarılan sorgular eklenmez."</string>
     <string name="label_choose_file">"Dosya seç"</string>
     <string name="label_delete_all_events">"Tüm olaylar silinsin mi?"</string>
     <string name="label_delete">"Sil"</string>
@@ -144,21 +140,17 @@
     <string name="label_show_more">"Daha fazla göster"</string>
     <string name="label_report_saved">"Rapor kaydedildi"</string>
     <string name="label_cannot_read_file_check_the_adguard">"Dosya okunamadı. AdGuard JSON biçimini ve 4 MB sınırını kontrol et."</string>
-    <string name="label_unable_to_save_report_please_try">"Rapor yazılamadı. Yeniden dene."</string>
-    <string name="label_another_vpn_is_active_alt">"Başka VPN etkin"</string>
+    <string name="label_unable_to_save_report_please_try">"Rapor kaydedilemedi. Yeniden dene."</string>
+    <string name="label_another_vpn_is_active_alt">"Başka bir VPN etkin"</string>
     <string name="label_waiting_for_network">"Ağ bekleniyor"</string>
     <string name="label_connecting_to_private_dns">"Özel DNS bağlanıyor"</string>
     <string name="label_dns_change_failed">"DNS ayarı uygulanamadı"</string>
-    <string name="label_connecting_to_tailscale">"Tailscale bağlantısı istendi"</string>
+    <string name="label_connecting_to_tailscale">"Tailscale’e bağlanılıyor"</string>
     <string name="label_tailscale_permission_required">"Tailscale izni gerekli"</string>
     <string name="label_allowed">"İzin verildi"</string>
     <string name="label_delay_5_min">"5 dk ertele"</string>
     <string name="label_reconnect">"Yeniden bağlan"</string>
     <string name="label_open_dns_harbor">"DNS Nöbeti’ni aç"</string>
-    <string name="label_monitor_started">"İzleme hizmeti başladı"</string>
-    <string name="label_monitor_stopped">"İzleme hizmeti durdu"</string>
-    <string name="label_server_setting_updated">"Sunucu ayarı güncellendi"</string>
-    <string name="label_timer_stopped">"Sayaç durdu"</string>
     <string name="app_name">"DNS Nöbeti"</string>
     <string name="tile_name">"Tailscale molası"</string>
     <string name="summary">"Özet"</string>
@@ -175,7 +167,7 @@
     <string name="no_events">"Henüz kayıt yok. Bağlantı değiştiğinde burada görünecek."</string>
     <string name="days">"%1$d gün"</string>
     <string name="stage">"Adım %1$d / 3"</string>
-    <string name="tile_break">"%1$d dk ara ver"</string>
+    <string name="tile_break">"%1$d dk mola"</string>
     <string name="dns">DNS</string>
     <string name="vpn">VPN</string>
     <string name="manual">Elle</string>
@@ -192,9 +184,9 @@
     <string name="grant_failed">İzin verilmedi. Shizuku’yu kontrol et veya ADB kullan.</string>
     <string name="host_copied">Adres kopyalandı. Özel DNS alanına yapıştır.</string>
     <string name="home_help">Wi-Fi ağının verdiği DNS sunucusunun IPv4 adresini gir.</string>
-    <string name="host_help">Sağlayıcının verdiği sunucu adını gir. tls:// ile başlayan adresleri de yapıştırabilirsin. Parola veya API anahtarı girme.</string>
+    <string name="host_help">Sağlayıcının verdiği sunucu adını gir. tls:// ile başlayan adresleri de yapıştırabilirsin. Şifre veya API anahtarı girme.</string>
     <string name="method_info">Elle kullanım, Shizuku veya ADB yöntemlerinden birini seç. Otomatik geçiş için bir defalık sistem izni gerekir.</string>
     <string name="continue_manual">Elle devam et</string>
     <string name="enable_method">Otomatik geçiş için Ayarlar’dan Shizuku veya ADB’yi seç.</string>
-    <string name="setup_manual">Elle DNS yönetimi</string>
+    <string name="setup_manual">DNS elle yönetiliyor</string>
 </resources>

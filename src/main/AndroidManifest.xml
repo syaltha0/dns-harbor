@@ -51,7 +51,7 @@
    </intent-filter>
   </receiver>
   <receiver android:name=".InstallResult" android:exported="false"/>
-  <receiver android:name=".HarborWidget" android:exported="false" android:label="@string/widget_name">
+  <receiver android:name=".HarborWidget" android:exported="false" android:label="@string/tile_name">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
   </receiver>

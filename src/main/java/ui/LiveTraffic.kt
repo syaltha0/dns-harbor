@@ -15,7 +15,8 @@ import kotlin.math.max
  * MainActivity samples it only while the app is on screen.
  */
 internal object TrafficFeed {
-    val rates = RateWindow(125)
+    const val POINTS = 125
+    val rates = RateWindow(POINTS)
     var available = true
         private set
 
@@ -46,6 +47,35 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
     private var scale = 0f
     private var scaledAt = 0L
     private var shown = 0f
+    private val downCurve =
+        RateCurve(FloatArray(TrafficFeed.POINTS), FloatArray(TrafficFeed.POINTS))
+    private val upCurve = RateCurve(downCurve.x, FloatArray(TrafficFeed.POINTS))
+    private val move: (Float, Float) -> Unit = path::moveTo
+    private val cubic: (Float, Float, Float, Float, Float, Float) -> Unit = path::cubicTo
+    private val seen = Rect()
+
+    /** True after a frame in which nothing moves, until a new sample arrives. */
+    private var still = false
+    private val frame =
+        object : Runnable {
+            override fun run() {
+                if (!isShown) return
+                if (!getLocalVisibleRect(seen)) postDelayed(this, 250)
+                else if (SystemClock.elapsedRealtime() - scaledAt < 14) postOnAnimation(this)
+                else invalidate()
+            }
+        }
+
+    /** A new sample was recorded. */
+    fun wake() {
+        if (!smooth || still) invalidate()
+    }
+
+    override fun onVisibilityAggregated(visible: Boolean) {
+        super.onVisibilityAggregated(visible)
+        removeCallbacks(frame)
+        if (visible) invalidate()
+    }
 
     var seconds = 30
     var down = 0
@@ -100,25 +130,22 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
         for (i in 0..2) canvas.drawLine(0f, top + i * h / 2, width.toFloat(), top + i * h / 2, pen)
         if (samples.size > 1) {
             val n = samples.size - first
-            val xs =
-                FloatArray(n) {
-                    w * (1 - (now - DELAY - data.times[first + it]).toFloat() / window)
-                }
-            for (upward in listOf(true, false)) {
-                val curve =
-                    RateCurve(
-                        xs,
-                        FloatArray(n) {
-                            val rate = samples[first + it]
-                            top + h - h * (if (upward) rate.up else rate.down) / scale
-                        },
-                    )
+            for (i in 0 until n) {
+                val rate = samples[first + i]
+                downCurve.x[i] = w * (1 - (now - DELAY - data.times[first + i]).toFloat() / window)
+                downCurve.y[i] = top + h - h * rate.down / scale
+                upCurve.y[i] = top + h - h * rate.up / scale
+            }
+            for (pass in 0..1) {
+                val upward = pass == 0
+                val curve = if (upward) upCurve else downCurve
+                curve.update(n)
                 path.rewind()
-                curve.trace(w, path::moveTo, path::cubicTo)
+                curve.trace(w, move, cubic)
                 val end = curve.at(w)
                 area.set(path)
                 area.lineTo(w, top + h)
-                area.lineTo(xs[0], top + h)
+                area.lineTo(curve.x[0], top + h)
                 area.close()
                 canvas.save()
                 canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
@@ -140,8 +167,9 @@ internal class RateChart @JvmOverloads constructor(context: Context, attrs: Attr
             caption.alpha = (200 * shown).toInt()
             canvas.drawText(label(goal.toLong()), 0f, top + 12 * unit, caption)
         }
-        if (smooth && isShown) postInvalidateOnAnimation()
-        else if (abs(goal - scale) > 1) postInvalidateDelayed(100)
+        still = peak == 0L && abs(goal - scale) < 1 && (samples.size < 2 || shown > .99f)
+        removeCallbacks(frame)
+        if (smooth && !still) postOnAnimation(frame)
     }
 }
 
@@ -204,6 +232,6 @@ internal fun MainActivity.traffic(home: Boolean): () -> Unit {
         down.text = rate?.let { formatRate(it.down, bits, locale) } ?: "—"
         up.text = rate?.let { formatRate(it.up, bits, locale) } ?: "—"
         if (!TrafficFeed.available) head.contentDescription = getString(R.string.rate_unavailable)
-        if (!motion) chart.invalidate()
+        chart.wake()
     }
 }

@@ -53,7 +53,7 @@ Open **Logs → DNS queries**. The list refreshes while it is on screen. Tap a q
 **AdGuard Home** needs the address and login of your panel.
 
 - Plain HTTP is accepted only for private addresses, and only over Tailscale or your trusted Wi-Fi. Public servers need HTTPS.
-- **This phone** compares addresses. It can be empty when your server sees a router or a Tailscale node instead.
+- **This device** compares addresses. It can be empty when your server sees a router or a Tailscale node instead.
 
 **AdGuard DNS** shows the queries answered during breaks. Create an API key in its dashboard and turn on the query log there.
 
@@ -111,6 +111,14 @@ When a new release is published, a notification and a line on Home open the upda
 ## Development
 
 Run `./gradlew testDebugUnitTest lintDebug assembleRelease` before sending a change. The release build is unsigned, so sign it with your own key. Install updates over the existing app with the same key to keep settings and logs.
+
+| Folder in `src/main/java` | Contents |
+| --- | --- |
+| `core` | Decisions and calculations covered by the tests |
+| `service` | The monitor, breaks, repair, widget, tile and automation |
+| `net` | Protection check, AdGuard services and updates |
+| `data` | Preferences, event log and backup |
+| `ui` | Screens and controls |
 
 For a build that sits beside the main app, use `./gradlew -PlocalAppId=app.dnsnobeti.dev assembleDebug` and grant the permission to that ID. Turn on DNS switching in only one of them.
 

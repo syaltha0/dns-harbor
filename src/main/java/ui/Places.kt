@@ -17,7 +17,11 @@ internal fun MainActivity.wifiPanel() {
         if (enabled()) watch()
         switchPage(page, true)
         if (it && !wifiAccess())
-            confirmAction(R.string.wifi_access, R.string.wifi_access_body, R.string.wifi_next) {
+            confirmAction(
+                R.string.wifi_access,
+                R.string.wifi_access_body,
+                R.string.label_continue,
+            ) {
                 requestWifiAccess()
             }
     }

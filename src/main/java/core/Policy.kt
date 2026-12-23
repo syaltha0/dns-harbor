@@ -62,11 +62,6 @@ fun canPause(
     installed: Boolean,
 ) = route == Route.TAIL.name && enabled && auto && writable && installed
 
-fun nextEventLog(previous: String, timestamp: Long, status: String): String =
-    (listOf("$timestamp|$status") +
-            previous.lineSequence().filter { it.contains('|') }.take(19).toList())
-        .joinToString("\n")
-
 fun quickDurations(index: Int) =
     when (index) {
         1 -> listOf(5, 10, 20, 30)

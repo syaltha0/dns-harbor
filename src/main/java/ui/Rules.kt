@@ -88,7 +88,7 @@ internal fun MainActivity.automation() {
             button(getString(R.string.label_add_break_tile_to_quick_settings)) {
                 getSystemService(StatusBarManager::class.java)?.requestAddTileService(
                     ComponentName(this, PauseTile::class.java),
-                    getString(R.string.label_tailscale_break),
+                    getString(R.string.tile_name),
                     android.graphics.drawable.Icon.createWithResource(this, R.drawable.tile),
                     mainExecutor,
                 ) { result ->

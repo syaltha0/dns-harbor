@@ -70,6 +70,29 @@ class ExperienceTest {
     }
 
     @Test
+    fun reusedCurveMatchesNewOne() {
+        val curve = RateCurve(FloatArray(6), FloatArray(6))
+        val x = floatArrayOf(0f, 1f, 2f, 3f)
+        for (y in listOf(floatArrayOf(5f, 90f, 10f, 40f), floatArrayOf(1f, 2f, 9f, 9f))) {
+            x.copyInto(curve.x)
+            y.copyInto(curve.y)
+            curve.update(4)
+            val fresh = RateCurve(x, y)
+            for (i in 0..40) assertEquals(fresh.at(i / 10f), curve.at(i / 10f), .0001f)
+        }
+    }
+
+    @Test
+    fun statusSurvivesLanguageChanges() {
+        assertEquals(Status.PRIVATE, Status.of("PRIVATE"))
+        // Versions before 0.9.5 stored the translated text.
+        assertNull(Status.of("Private DNS active"))
+        assertNull(Status.of(null))
+        assertEquals(Status.entries.size, Status.entries.map { it.log }.distinct().size)
+        assertTrue(Status.entries.none { it.good && it.failed })
+    }
+
+    @Test
     fun chartScaleUsesRoundSteps() {
         assertEquals(1000L, rateCeiling(0))
         assertEquals(2000L, rateCeiling(1001))

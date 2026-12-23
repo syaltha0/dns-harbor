@@ -57,7 +57,7 @@ internal fun MainActivity.setup() {
     val heading =
         screen.label(
             listOf(
-                getString(R.string.label_dns_harbor),
+                getString(R.string.app_name),
                 getString(R.string.label_dns_profile),
                 getString(R.string.label_check_permissions),
             )[stage],
@@ -179,5 +179,4 @@ internal fun MainActivity.setup() {
     if (stage == 0) screen.add(button(getString(R.string.backup_restore)) { openBackup() }, 8)
 }
 
-internal fun MainActivity.hasTail() =
-    packageManager.getLaunchIntentForPackage("com.tailscale.ipn") != null
+internal fun MainActivity.hasTail() = packageManager.getLaunchIntentForPackage(TAILSCALE) != null

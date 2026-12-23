@@ -48,18 +48,31 @@ class RateWindow(val capacity: Int) {
  * A smooth curve through the samples that never dips below or rises above its neighbours, so it
  * does not invent traffic peaks (Fritsch–Carlson).
  */
-class RateCurve(private val x: FloatArray, private val y: FloatArray) {
+class RateCurve(val x: FloatArray, val y: FloatArray) {
     private val slope = FloatArray(x.size)
+    private var n = 0
 
     init {
-        val n = x.size
-        if (n > 1) {
-            val d = FloatArray(n - 1) { (y[it + 1] - y[it]) / (x[it + 1] - x[it]) }
-            slope[0] = d[0]
-            slope[n - 1] = d[n - 2]
-            for (i in 1 until n - 1) slope[i] =
-                if (d[i - 1] * d[i] <= 0) 0f else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])
+        update(x.size)
+    }
+
+    /** Reads the first [count] points again, so one curve can serve every frame. */
+    fun update(count: Int) {
+        n = count
+        if (n < 2) return
+        var before = rise(0)
+        slope[0] = before
+        for (i in 1 until n - 1) {
+            val after = rise(i)
+            slope[i] = if (before * after <= 0) 0f else 2 * before * after / (before + after)
+            before = after
         }
+        slope[n - 1] = before
+    }
+
+    private fun rise(i: Int): Float {
+        val run = x[i + 1] - x[i]
+        return if (run == 0f) 0f else (y[i + 1] - y[i]) / run
     }
 
     /** Emits the exact cubic segments, so peaks keep their shape while the chart scrolls. */
@@ -69,7 +82,7 @@ class RateCurve(private val x: FloatArray, private val y: FloatArray) {
         cubic: (Float, Float, Float, Float, Float, Float) -> Unit,
     ) {
         move(x[0], y[0])
-        for (i in 0 until x.size - 1) {
+        for (i in 0 until n - 1) {
             if (x[i] >= limit) return
             val step = x[i + 1] - x[i]
             val a = y[i] + slope[i] * step / 3
@@ -87,10 +100,9 @@ class RateCurve(private val x: FloatArray, private val y: FloatArray) {
     }
 
     fun at(value: Float): Float {
-        val n = x.size
         if (value <= x[0]) return y[0]
         if (value >= x[n - 1]) return y[n - 1]
-        val found = x.binarySearch(value)
+        val found = x.binarySearch(value, 0, n)
         if (found >= 0) return y[found]
         val i = -found - 2
         val h = x[i + 1] - x[i]

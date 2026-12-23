@@ -41,7 +41,7 @@ class PauseTile : TileService(), SharedPreferences.OnSharedPreferenceChangeListe
         val tile = qsTile ?: return
         val op = operation()
         tile.state = if (op == "connect") Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = getString(R.string.label_tailscale_break)
+        tile.label = getString(R.string.tile_name)
         tile.subtitle =
             when (op) {
                 "break" -> getString(R.string.tile_break, prefs.getInt("minutes", 5))

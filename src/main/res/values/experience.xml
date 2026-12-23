@@ -23,7 +23,7 @@
     <string name="offline_tip">Check Wi-Fi or mobile data.</string>
     <string name="dns_tip">Private DNS has not connected. Check the provider and network.</string>
     <string name="healthy">Internet available</string>
-    <string name="route_time">Current route</string>
+    <string name="route_time">Time on this route</string>
     <string name="traffic_title">Traffic and network</string>
     <string name="show_graph">Show the network chart</string>
     <string name="show_tech_net">Expand technical details</string>
@@ -56,7 +56,6 @@
     <string name="log_ok">Internet access verified</string>
     <string name="log_offline">Internet unavailable</string>
     <string name="log_dns">DNS settings changed</string>
-    <string name="log_connected">Tailscale connected</string>
     <string name="log_paused">Tailscale break started</string>
     <string name="log_resume">Reconnecting to Tailscale</string>
     <string name="log_extended">Break extended by 5 minutes</string>

@@ -7,8 +7,8 @@ android {
         applicationId = providers.gradleProperty('localAppId').getOrElse('app.dnsnobeti')
         minSdk 31
         targetSdk 37
-        versionCode 16
-        versionName '0.9.4'
+        versionCode 17
+        versionName '0.9.5'
     }
     buildFeatures { aidl = true; buildConfig = true }
     bundle { language { enableSplit = false } }

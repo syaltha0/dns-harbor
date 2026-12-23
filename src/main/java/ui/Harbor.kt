@@ -39,6 +39,7 @@ class Harbor @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
     private val matrix = Matrix()
+    private val seen = Rect()
     private var running = false
     private var lamp = 1f
     private var last = 0L
@@ -166,6 +167,10 @@ class Harbor @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
 
     override fun doFrame(nanos: Long) {
         if (!running) return
+        if (!getLocalVisibleRect(seen)) {
+            Choreographer.getInstance().postFrameCallbackDelayed(this, 250)
+            return
+        }
         Choreographer.getInstance().postFrameCallback(this)
         val now = SystemClock.uptimeMillis()
         // The scene moves slowly. Sixty frames are enough on faster displays.

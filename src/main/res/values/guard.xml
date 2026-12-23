@@ -9,7 +9,7 @@
     <string name="stuck_title">Tailscale stopped responding</string>
     <string name="stuck_body">Switched to private DNS. Tailscale will be tried again in %1$d min.</string>
     <string name="check_title">Protection check</string>
-    <string name="check_help">Looks up six Google and Xiaomi telemetry addresses to see whether your DNS blocks them.</string>
+    <string name="check_help">Looks up known Google and Xiaomi telemetry addresses, and any you add, to see whether your DNS blocks them.</string>
     <string name="check_ok">All %1$d addresses are blocked</string>
     <string name="check_leak">%1$d of %2$d addresses are not blocked</string>
     <string name="check_unknown">The check could not be completed</string>
@@ -25,7 +25,6 @@
     <string name="stuck_toggle">Repair Tailscale when it stalls</string>
     <string name="stuck_help">When Tailscale is connected but its DNS does not answer, the app turns it off and on again. If two tries do not help, it switches to private DNS and tries later.</string>
     <string name="stuck_needs_auto">Without automatic reconnection, the app only turns Tailscale off and on.</string>
-    <string name="leak_toggle">Protection alerts</string>
     <string name="leak_help">Notifies you when private DNS does not connect or telemetry addresses are not blocked.</string>
     <string name="apps_title">Breaks for apps</string>
     <string name="apps_help">Tailscale turns off when a selected app opens and returns 15 seconds after you leave it.</string>
@@ -49,7 +48,6 @@
     <string name="log_check_ok">Protection check passed</string>
     <string name="log_check_unknown">Protection check incomplete</string>
     <string name="log_check_leak">Telemetry addresses not blocked</string>
-    <string name="log_stuck">Tailscale stopped responding</string>
     <string name="log_app_break">Break started for an app</string>
     <string name="log_app_gone">App closed, break ending</string>
     <string name="log_restored">Settings restored from backup</string>

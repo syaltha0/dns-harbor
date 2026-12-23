@@ -1,7 +1,6 @@
 package app.dnsnobeti
 
 import android.Manifest
-import android.animation.ValueAnimator
 import android.app.*
 import android.content.*
 import android.content.pm.PackageManager
@@ -16,67 +15,6 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 class MainActivity : Activity() {
-    internal val dark
-        get() =
-            when (prefs.getInt("theme", 0)) {
-                1 -> true
-                2 ->
-                    resources.configuration.uiMode and
-                        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
-                        android.content.res.Configuration.UI_MODE_NIGHT_YES
-                else -> false
-            }
-
-    internal val ink
-        get() = if (dark) 0xfff4f1e9.toInt() else 0xff172f2a.toInt()
-
-    internal val muted
-        get() = if (dark) 0xffb2b5b7.toInt() else 0xff50635d.toInt()
-
-    internal val bg
-        get() = if (dark) 0xff131e1c.toInt() else 0xfff7f4eb.toInt()
-
-    internal val card
-        get() = if (dark) 0xff1e2e2a.toInt() else 0xfffffdf7.toInt()
-
-    internal val edge
-        get() = if (dark) 0xff373a3c.toInt() else 0xffdeddd7.toInt()
-
-    internal val colors
-        get() =
-            if (dark)
-                intArrayOf(
-                    0xff8cdabd.toInt(),
-                    0xffafc6ff.toInt(),
-                    0xfff8a792.toInt(),
-                    0xffd8adf9.toInt(),
-                    0xff86d3e6.toInt(),
-                    0xfff2c26b.toInt(),
-                    0xfff5a3bb.toInt(),
-                    0xffc6d27f.toInt(),
-                    0xffc0b6ff.toInt(),
-                    0xffb9c8d4.toInt(),
-                )
-            else
-                intArrayOf(
-                    0xff16594a.toInt(),
-                    0xff304e91.toInt(),
-                    0xffa94329.toInt(),
-                    0xff744198.toInt(),
-                    0xff0f6175.toInt(),
-                    0xff835500.toInt(),
-                    0xffa12c52.toInt(),
-                    0xff566020.toInt(),
-                    0xff5748ad.toInt(),
-                    0xff44525c.toInt(),
-                )
-
-    internal val accent
-        get() = colors[prefs.getInt("color", 0).coerceIn(0, 9)]
-
-    internal val motion
-        get() = prefs.getBoolean("motion", true) && ValueAnimator.areAnimatorsEnabled()
-
     internal val ui = Handler(Looper.getMainLooper())
     internal lateinit var screen: LinearLayout
     internal lateinit var scroll: ScrollView
@@ -89,8 +27,6 @@ class MainActivity : Activity() {
     private var bottomInset = 0
     internal var bottomSystem = 0
     internal val sheets = mutableSetOf<Dialog>()
-    internal val errorTone
-        get() = if (dark) 0xffffb093.toInt() else 0xff9e3724.toInt()
 
     internal var refresh: () -> Unit = {}
     internal val tick =
@@ -318,8 +254,7 @@ class MainActivity : Activity() {
         head.typeface = Typeface.create("serif", Typeface.BOLD)
         head.isAccessibilityHeading = true
         bar.weight(head)
-        if (gear)
-            bar.addView(icon("settings", getString(R.string.label_settings)) { switchPage(2) })
+        if (gear) bar.addView(icon("settings", getString(R.string.preferences)) { switchPage(2) })
         screen.add(bar)
     }
 

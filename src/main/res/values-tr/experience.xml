@@ -1,7 +1,7 @@
 <resources>
     <string name="quick_show">Hızlı süre seçimi</string>
     <string name="quick_help">Sonraki molanın varsayılan süresini değiştirir.</string>
-    <string name="home_traffic">Ana sayfada canlı trafiği göster</string>
+    <string name="home_traffic">Özet ekranında canlı trafiği göster</string>
     <string name="live_traffic">Canlı trafik</string>
     <string name="device_rates">Tüm ağ arayüzlerinin toplamıdır. VPN trafiği iki kez sayılabilir. Hız testi yapılmaz.</string>
     <string name="rate_unavailable">Trafik sayaçlarına erişilemiyor</string>
@@ -23,7 +23,7 @@
     <string name="offline_tip">Wi-Fi veya mobil veri bağlantını kontrol et.</string>
     <string name="dns_tip">Özel DNS bağlanamadı. Sağlayıcıyı ve ağı kontrol et.</string>
     <string name="healthy">İnternet bağlantısı var</string>
-    <string name="route_time">Geçerli bağlantı</string>
+    <string name="route_time">Bu bağlantıda geçen süre</string>
     <string name="traffic_title">Trafik ve ağ</string>
     <string name="show_graph">Ağ grafiğini göster</string>
     <string name="show_tech_net">Teknik ayrıntılar açık başlasın</string>
@@ -34,14 +34,14 @@
     <string name="base_link">Bağlantı</string>
     <string name="route_interface">Arayüz</string>
     <string name="less_details">Ayrıntıları gizle</string>
-    <string name="home_options">Ana ekran</string>
+    <string name="home_options">Özet ekranı</string>
     <string name="show_hints">Bağlantı ipuçları</string>
     <string name="tap_motion">Dokunsal geri bildirim</string>
     <string name="log_options">Günlük tercihleri</string>
     <string name="default_raw">Teknik kayıtları varsayılan olarak göster</string>
     <string name="log_time">Saatte saniyeleri göster</string>
     <string name="log_reverse">Önce en eski kayıtlar</string>
-    <string name="log_simple">Özet</string>
+    <string name="log_simple">Sade</string>
     <string name="log_raw">Tüm kayıtlar</string>
     <string name="log_issues">Hatalar</string>
     <string name="log_filter">Ara ve filtrele</string>
@@ -56,7 +56,6 @@
     <string name="log_ok">İnternet erişimi doğrulandı</string>
     <string name="log_offline">İnternete ulaşılamıyor</string>
     <string name="log_dns">DNS ayarları değişti</string>
-    <string name="log_connected">Tailscale bağlandı</string>
     <string name="log_paused">Tailscale molası başladı</string>
     <string name="log_resume">Tailscale’e yeniden bağlanılıyor</string>
     <string name="log_extended">Mola 5 dakika uzatıldı</string>

@@ -129,7 +129,7 @@ internal fun MainActivity.healthItems(): List<HealthItem> {
     }
     add(R.string.health_tailscale, R.string.health_tailscale_why, hasTail()) {
         open(
-            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.tailscale.ipn")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$TAILSCALE")),
             Intent(Intent.ACTION_VIEW, Uri.parse("https://tailscale.com/download/android")),
         )
     }

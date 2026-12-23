@@ -88,12 +88,4 @@ class PolicyTest {
         assertEquals(false, canPause("TAIL", true, true, false, true))
         assertEquals(false, canPause("TAIL", true, true, true, false))
     }
-
-    @Test
-    fun historyLimit() {
-        val events = (1L..25L).fold("") { log, n -> nextEventLog(log, n, "ok") }.lines()
-        assertEquals(20, events.size)
-        assertEquals("25|ok", events.first())
-        assertEquals("6|ok", events.last())
-    }
 }
