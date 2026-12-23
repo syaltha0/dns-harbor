@@ -118,7 +118,9 @@ fun startsAlone(boot: Int, first: Int, seen: Int, uptime: Long): Boolean? =
 class KeeperJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Keeper.check(this)
-        return false
+        if (!Updates.due(this)) return false
+        Updates.check(this) { jobFinished(params, false) }
+        return true
     }
 
     override fun onStopJob(params: JobParameters) = false

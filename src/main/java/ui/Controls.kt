@@ -291,3 +291,23 @@ internal fun MainActivity.showMessage(message: String) {
             )
     bubble.postDelayed({ leave() }, time.toLong())
 }
+
+/** A slim bar in its own gutter, so it never touches the check marks. */
+internal fun MainActivity.scrollStyle(view: ScrollView) {
+    view.setPadding(0, 0, dp(16), 0)
+    view.scrollBarStyle = View.SCROLLBARS_OUTSIDE_OVERLAY
+    view.scrollBarSize = dp(4)
+    view.isScrollbarFadingEnabled = false
+    view.verticalScrollbarThumbDrawable =
+        GradientDrawable().apply {
+            setColor(tint(accent, 150))
+            cornerRadius = dp(2).toFloat()
+        }
+    view.verticalScrollbarTrackDrawable =
+        GradientDrawable().apply {
+            setColor(tint(muted, 34))
+            cornerRadius = dp(2).toFloat()
+        }
+    view.isVerticalFadingEdgeEnabled = true
+    view.setFadingEdgeLength(dp(20))
+}

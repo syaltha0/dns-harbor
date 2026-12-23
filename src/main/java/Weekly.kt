@@ -32,7 +32,7 @@ fun weekly(entries: List<Entry>, now: Long, zone: ZoneId): Week {
     val oldest = recent.minOfOrNull(::day)
     return Week(
         breaks.size,
-        recent.count { it.detail.startsWith("Tunnel stalled") },
+        recent.count { it.kind == Kind.VPN && it.detail.startsWith("Tunnel ") },
         recent.count {
             it.kind == Kind.ERROR &&
                 (it.detail.startsWith("Protection off") || it.detail.startsWith("Protection check"))

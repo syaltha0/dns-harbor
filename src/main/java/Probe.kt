@@ -85,7 +85,7 @@ object Probe {
     )
 
     /** Calls [done] exactly once on the main thread. */
-    private fun lookup(c: Context, host: String, done: (Reply) -> Unit) {
+    private fun lookup(c: Context, host: String, limit: Long = 6_000, done: (Reply) -> Unit) {
         // DnsResolver fails with ENONET on a VPN when the network is left unspecified.
         val network = c.getSystemService(ConnectivityManager::class.java)!!.activeNetwork
         if (network == null) {
@@ -104,7 +104,7 @@ object Probe {
                 if (open) cancel.cancel()
                 finish(Reply(Verdict.UNKNOWN))
             },
-            6_000,
+            limit,
         )
         runCatching {
                 DnsResolver.getInstance()
@@ -184,26 +184,28 @@ object Probe {
     }
 
     /**
-     * One uncached lookup and one TCP handshake through the current default network. The result is
-     * null when the check itself could not run.
+     * One uncached lookup through the current default network, and one TCP handshake when [deep].
      */
-    fun reachable(context: Context, done: (Boolean?) -> Unit) {
-        lookup(context.applicationContext, CONTROL_HOST) { reply ->
-            if (reply.local) done(null)
-            else if (reply.verdict != Verdict.LEAK) done(false)
-            else
-                io.execute {
-                    val ok =
-                        reply.answers.take(3).any { address ->
-                            runCatching {
-                                    Socket().use {
-                                        it.connect(InetSocketAddress(address, 443), 4_000)
+    fun tunnel(context: Context, deep: Boolean, done: (Reach) -> Unit) {
+        lookup(context.applicationContext, CONTROL_HOST, 3_500) { reply ->
+            when {
+                reply.local -> done(Reach.LOCAL)
+                reply.verdict != Verdict.LEAK -> done(Reach.DNS)
+                !deep -> done(Reach.OK)
+                else ->
+                    io.execute {
+                        val ok =
+                            reply.answers.take(3).any { address ->
+                                runCatching {
+                                        Socket().use {
+                                            it.connect(InetSocketAddress(address, 443), 4_000)
+                                        }
                                     }
-                                }
-                                .isSuccess
-                        }
-                    main.post { done(ok) }
-                }
+                                    .isSuccess
+                            }
+                        main.post { done(if (ok) Reach.OK else Reach.ROUTE) }
+                    }
+            }
         }
     }
 }

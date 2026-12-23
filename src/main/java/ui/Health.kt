@@ -190,27 +190,33 @@ internal fun MainActivity.healthNotice(into: LinearLayout) {
     // The monitor starts together with this page, so it may look stopped for a moment.
     val missing = healthItems().count { it.good == false && it.title != R.string.health_service }
     if (missing == 0) return
-    val line = row()
-    line.gravity = Gravity.CENTER_VERTICAL
-    line.minimumHeight = dp(48)
-    line.setPadding(dp(12), dp(4), dp(8), dp(4))
-    line.background = surface(tint(errorTone, 26), 14)
-    line.addView(Glyph(this, "alert", errorTone), dp(26), dp(26))
-    line.weight(
-        text(
-            resources.getQuantityString(R.plurals.health_missing, missing, missing),
-            14,
-            errorTone,
-            true,
-        ),
-        8,
-    )
-    line.addView(Glyph(this, "right", errorTone), dp(24), dp(24))
-    line.setOnClickListener {
+    noticeLine(
+        into,
+        "alert",
+        resources.getQuantityString(R.plurals.health_missing, missing, missing),
+        errorTone,
+    ) {
         switchPage(2)
         settingsSection = HEALTH_SECTION
         switchPage(2, true)
     }
-    line.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+}
+
+internal fun MainActivity.noticeLine(
+    into: LinearLayout,
+    kind: String,
+    message: String,
+    tone: Int,
+    action: () -> Unit,
+) {
+    val line = row()
+    line.gravity = Gravity.CENTER_VERTICAL
+    line.minimumHeight = dp(48)
+    line.setPadding(dp(12), dp(4), dp(8), dp(4))
+    line.background = surface(tint(tone, 26), 14)
+    line.addView(Glyph(this, kind, tone), dp(26), dp(26))
+    line.weight(text(message, 14, tone, true), 8)
+    line.addView(Glyph(this, "right", tone), dp(24), dp(24))
+    line.setOnClickListener { action() }
     into.add(line, 12)
 }

@@ -618,6 +618,11 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("onboarded", true).apply()
     }
 
+    override fun onNewIntent(next: Intent) {
+        super.onNewIntent(next)
+        intent = next
+    }
+
     override fun onSaveInstanceState(out: Bundle) {
         out.putInt("page", page)
         out.putInt("settingsSection", settingsSection)
@@ -631,6 +636,14 @@ class MainActivity : Activity() {
         if (enabled() && canWrite()) watch()
         switchPage(page, true)
         tick.run()
+        if (!firstRun() && Updates.due(this))
+            Updates.check(this) {
+                if (!isDestroyed && Updates.known(this) != null) switchPage(page, true)
+            }
+        if (intent.getBooleanExtra("update", false)) {
+            intent.removeExtra("update")
+            Updates.known(this)?.let(::updateSheet)
+        }
     }
 
     internal val grantRequest by lazy { GrantRequest(this) }

@@ -39,7 +39,7 @@ Notifications, exact alarms, usage access and location are optional. Location is
 
 - The **protection check** looks up six Google and Xiaomi telemetry hostnames and up to ten of your own. It never connects to them.
 - **Alerts** appear when private DNS does not connect within 45 seconds or an address is not blocked. The same connection is checked at most once every ten minutes.
-- A **stalled tunnel** means three failed probes while Android reports a working connection. Each failed return doubles the break, up to one hour or your saved duration, whichever is longer.
+- A **stalled tunnel** is often what Tailscale calls "DNS unavailable". While the screen is on, the app looks every 30 seconds, and within seconds after the network changes or the screen turns on. After two unanswered lookups it turns Tailscale off and on. If two restarts in ten minutes do not help, it takes a break on private DNS. Each failed return doubles that break, up to one hour or your saved duration, whichever is longer.
 
 - A **backup server** takes over when the main one does not respond for 25 seconds. The main server is tested every five minutes and used again when it answers. Choose a backup that filters too.
 - A **watchdog** looks every 15 minutes whether protection is running and restarts it. If Android refuses, you get a notification.
@@ -91,9 +91,15 @@ The traffic chart reads Android's counters once per second while the app is open
 | Request | When | Turn it off |
 | --- | --- | --- |
 | Lookups for the protection check and `example.com` | After a connection or server change, and when you tap **Run check** | **Rules → Protection alerts** stops the automatic ones |
-| Lookup and TCP connection to `example.com:443`, without data | Every two minutes while Tailscale is connected and the screen is on | **Rules → Take a break when Tailscale stalls** |
+| Lookup of `example.com`, and every fourth time a TCP connection to port 443 without data | Every 30 seconds while Tailscale is connected and the screen is on | **Rules → Repair Tailscale when it stalls** |
+| Latest release from `api.github.com`, without identifiers | Once a day | **Settings → About → Check for updates** |
+| The new version from GitHub | When you tap **Download and install** | — |
 | TLS handshake with your main DNS server, without a query | Every five minutes while the backup server is in use | Remove the backup server |
 | Your AdGuard Home, or `api.adguard-dns.io` with your key | While the live query page is open | Disconnect in the connection sheet |
+
+## Updates
+
+When a new release is published, a notification and a line on Home open the update screen with the release notes. The app compares the download with the checksum GitHub publishes and with its own signing key. Android then asks you to confirm. Settings and logs stay.
 
 ## Troubleshooting
 

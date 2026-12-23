@@ -290,7 +290,11 @@ private fun MainActivity.appSheet(found: List<Launchable>) {
         )
         loadIcons(sorted.map { it.id }.zip(boxes)) { dialog.isShowing || !dialogShown }
         dialog.setOnShowListener { dialogShown = true }
-        val frame = ScrollView(this).apply { addView(list) }
+        val frame =
+            ScrollView(this).apply {
+                addView(list)
+                scrollStyle(this)
+            }
         // The sheet itself scrolls, so keep drags inside the list with the list.
         frame.setOnTouchListener { v, _ ->
             v.parent.requestDisallowInterceptTouchEvent(true)

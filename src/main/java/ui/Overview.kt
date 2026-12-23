@@ -103,6 +103,7 @@ internal fun MainActivity.dashboard() {
     body.add(controls, 14)
     val stop = button(getString(R.string.stay_off)) { watch("disconnect") }
     body.add(stop, 8)
+    updateNotice(body)
     healthNotice(body)
     val meter = if (pref("homeTraffic")) traffic(true) else null
     val cm = getSystemService(android.net.ConnectivityManager::class.java)!!

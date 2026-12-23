@@ -1,0 +1,24 @@
+<resources>
+    <string name="log_restart">DNS’i düzeltmek için Tailscale yeniden başlatıldı</string>
+    <string name="update_channel">Uygulama güncellemeleri</string>
+    <string name="update_ready">%1$s sürümü hazır</string>
+    <string name="update_tap">Yenilikleri görüp yüklemek için dokun</string>
+    <string name="update_from">Yüklü sürüm: %1$s</string>
+    <string name="update_notes">Yenilikler</string>
+    <string name="update_install">İndir ve yükle</string>
+    <string name="update_page">Sürüm sayfasını aç</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_skip">Bu sürümü atla</string>
+    <string name="update_loading">İndiriliyor… %%%1$d</string>
+    <string name="update_confirm">Android güncellemeyi onaylamanı isteyecek. Ayarların değişmez.</string>
+    <string name="update_permission">Açılan ekranda DNS Nöbeti’nin uygulama yüklemesine izin ver, sonra dönüp yeniden dene.</string>
+    <string name="update_auto">Güncellemeleri denetle</string>
+    <string name="update_auto_help">Günde bir kez GitHub’a sorar. Onayın olmadan hiçbir şey yüklenmez.</string>
+    <string name="update_now">Şimdi denetle</string>
+    <string name="update_checking">Denetleniyor…</string>
+    <string name="update_none">En güncel sürümü kullanıyorsun</string>
+    <string name="update_error_network">GitHub’a ulaşılamıyor. Daha sonra yeniden dene.</string>
+    <string name="update_error_damaged">İndirilen dosya yayımlanan dosyayla eşleşmediği için silindi.</string>
+    <string name="update_error_signature">Dosya bu uygulamanın anahtarıyla imzalanmadığı için silindi. Yalnız proje sayfasından yükle.</string>
+    <string name="update_error_refused">Güncelleme yüklenmedi</string>
+</resources>

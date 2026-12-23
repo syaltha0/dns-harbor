@@ -31,6 +31,7 @@ class Boot : BroadcastReceiver() {
                     .remove("appBreak")
                     .remove("wifiBreak")
                     .remove("once")
+                    .remove("bounce")
                     .apply()
             runCatching { c.startWatch() }
                 .onFailure {
@@ -134,7 +135,7 @@ class WatchService : Service() {
         val boot = Keeper.bootCount(this)
         if (prefs.getInt("timerBoot", boot) != boot) {
             val edit = prefs.edit()
-            listOf("due", "path", "appBreak", "wifiBreak", "once", "routeSince")
+            listOf("due", "path", "appBreak", "wifiBreak", "once", "bounce", "routeSince")
                 .forEach(edit::remove)
             edit.commit()
         }
@@ -203,7 +204,17 @@ class WatchService : Service() {
                     prefs.edit().putBoolean("restoreFailed", true).apply()
                 }
             val edit = prefs.edit()
-            listOf("due", "state", "path", "routeSince", "appBreak", "wifiBreak", "once", "strikes")
+            listOf(
+                    "due",
+                    "state",
+                    "path",
+                    "routeSince",
+                    "appBreak",
+                    "wifiBreak",
+                    "once",
+                    "bounce",
+                    "strikes",
+                )
                 .forEach(edit::remove)
             edit.apply()
             HarborWidget.refresh(this)
@@ -226,7 +237,7 @@ class WatchService : Service() {
             "connect",
             "disconnect" -> {
                 val once = i.getIntExtra("minutes", 0)
-                val edit = prefs.edit().remove("strikes")
+                val edit = prefs.edit().remove("strikes").remove("bounce")
                 if (once in 1..120) edit.putInt("once", once) else edit.remove("once")
                 edit.apply()
             }
@@ -402,9 +413,25 @@ class WatchService : Service() {
         if (oldWifi && !calm && path == Route.TAIL && guard.calm) guard.calmDismissed = true
         if (calm != oldWifi) prefs.edit().putBoolean("wifiBreak", calm).apply()
         val calmHere = calm && guard.calm
-        if (path == Route.TAIL && previous != Route.TAIL.name) prefs.edit().remove("once").apply()
+        if (path == Route.TAIL && previous != Route.TAIL.name)
+            prefs.edit().remove("once").remove("bounce").apply()
+        // A repair turns the tunnel off and on. It returns even when timed reconnection is off.
+        if (
+            command == "restart" &&
+                path == Route.TAIL &&
+                !hold &&
+                canChangeDns(this) &&
+                tailUid >= 0
+        )
+            prefs.edit().putBoolean("bounce", true).commit()
+        val bounce = !hold && prefs.getBoolean("bounce", false)
+        val away = path == Route.PRIVATE || path == Route.HOME
         // An app break always ends with a reconnect, even when timed reconnection is off.
-        val auto = !hold && !appOpen && !calmHere && (prefs.getBoolean("auto", true) || app || calm)
+        val auto =
+            !hold &&
+                !appOpen &&
+                !calmHere &&
+                (prefs.getBoolean("auto", true) || app || calm || bounce)
         val wasStuck =
             command == "stuck" && canPause(path.name, true, auto, canChangeDns(this), tailUid >= 0)
         if (wasStuck) prefs.edit().putInt("strikes", prefs.getInt("strikes", 0) + 1).apply()
@@ -412,17 +439,22 @@ class WatchService : Service() {
             prefs.getInt("once", 0).takeIf { it in 1..120 }
                 ?: pauseMinutes(prefs.getInt("minutes", 5), prefs.getInt("strikes", 0))
         val left = command == "appgone" && app || command == "wifigone" && calm
-        val planned = if (left) now + APP_RETURN_MS else prefs.getLong("due", 0)
+        val planned =
+            when {
+                left -> now + APP_RETURN_MS
+                bounce && away && prefs.getLong("due", 0) == 0L -> now + RESTART_GAP
+                else -> prefs.getLong("due", 0)
+            }
         var due = deadline(path, auto, planned, now, minutes)
         val manualConnect =
             (command == "connect" || command == "wifijoin" && !hold && !app) &&
                 path in listOf(Route.PRIVATE, Route.HOME)
         if (
-            command in listOf("break", "disconnect", "stuck", "appbreak", "wifibreak") &&
+            command in listOf("break", "disconnect", "stuck", "appbreak", "wifibreak", "restart") &&
                 canPause(
                     path.name,
                     true,
-                    auto || command == "disconnect" || appOpen || calmHere,
+                    auto || command == "disconnect" || appOpen || calmHere || bounce,
                     canChangeDns(this),
                     tailUid >= 0,
                 )
@@ -436,6 +468,7 @@ class WatchService : Service() {
                         Journal.add(this, Kind.VPN, "Break requested · $minutes min")
                     if (command == "wifibreak") Journal.add(this, Kind.VPN, "Wi-Fi break")
                     if (command == "appbreak") Journal.add(this, Kind.VPN, "App break")
+                    if (command == "restart") Journal.add(this, Kind.VPN, "Tunnel restarted")
                     if (command == "stuck") {
                         Journal.add(this, Kind.VPN, "Tunnel stalled · $minutes min")
                         guard.announceStuck(minutes)
@@ -491,7 +524,9 @@ class WatchService : Service() {
             } catch (e: SecurityException) {
                 state = getString(R.string.label_tailscale_permission_required)
             }
-            due = if (auto) now + delayMs(minutes) else 0
+            due = if (bounce) now + RESTART_RETRY else if (auto) now + delayMs(minutes) else 0
+            // One quick retry, then the normal delay.
+            if (bounce && prefs.getBoolean("auto", true)) prefs.edit().remove("bounce").apply()
         }
         if (prefs.getString("state", "") != state) {
             Journal.add(

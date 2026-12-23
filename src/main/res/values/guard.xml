@@ -22,9 +22,9 @@
     <string name="smart_title">Automatic protection</string>
     <string name="battery_allow">Allow running in the background</string>
     <string name="battery_help">Battery restrictions can freeze the app while it is off screen. DNS switching and automatic breaks may then be late. Choose Allow or No restrictions on the next screen.</string>
-    <string name="stuck_toggle">Take a break when Tailscale stalls</string>
-    <string name="stuck_help">If the internet works but Tailscale does not respond, the app switches to private DNS and tries Tailscale again later.</string>
-    <string name="stuck_needs_auto">Turn on automatic reconnection to use this.</string>
+    <string name="stuck_toggle">Repair Tailscale when it stalls</string>
+    <string name="stuck_help">When Tailscale is connected but its DNS does not answer, the app turns it off and on again. If two tries do not help, it switches to private DNS and tries later.</string>
+    <string name="stuck_needs_auto">Without automatic reconnection, the app only turns Tailscale off and on.</string>
     <string name="leak_toggle">Protection alerts</string>
     <string name="leak_help">Notifies you when private DNS does not connect or telemetry addresses are not blocked.</string>
     <string name="apps_title">Breaks for apps</string>

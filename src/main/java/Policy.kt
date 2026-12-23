@@ -125,3 +125,24 @@ fun appBreak(
     }
 
 const val APP_RETURN_MS = 15_000L
+
+/** What one look through the tunnel found. */
+enum class Reach {
+    OK,
+    /** The resolver behind the tunnel did not answer. Tailscale calls this "DNS unavailable". */
+    DNS,
+    /** Names resolve, but no connection opens. */
+    ROUTE,
+    /** The phone could not run the check. */
+    LOCAL,
+}
+
+private const val REPAIR_WINDOW = 10 * 60_000L
+
+/** Restart the tunnel first. After two restarts in ten minutes only a break can help. */
+fun shouldRestart(restarts: List<Long>, now: Long) =
+    restarts.count { now - it in 0..REPAIR_WINDOW } < 2
+
+/** Time between turning the tunnel off and on again. */
+const val RESTART_GAP = 1_500L
+const val RESTART_RETRY = 20_000L

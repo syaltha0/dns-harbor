@@ -7,8 +7,11 @@ import android.content.*
 import android.net.*
 import android.os.*
 
-private const val TUNNEL_INTERVAL = 120_000L
-private const val TUNNEL_RETRY = 10_000L
+private const val TUNNEL_INTERVAL = 30_000L
+private const val TUNNEL_RETRY = 3_000L
+
+/** A fresh tunnel needs a moment before its resolver answers. */
+private const val TUNNEL_SETTLE = 8_000L
 private const val APP_INTERVAL = 2_500L
 private const val DNS_GRACE = 45_000L
 private const val CHECK_INTERVAL = 600_000L
@@ -49,7 +52,10 @@ internal class Guard(
     private var route: Route? = null
     private var health = Health.OK
     private var epoch = 0
-    private var failures = 0
+    private var dnsFailures = 0
+    private var routeFailures = 0
+    private var looks = 0
+    private val restarts = mutableListOf<Long>()
     /** Last completed check for each route and DNS server. */
     private val checked = mutableMapOf<String, Long>()
     private var server = ""
@@ -81,7 +87,9 @@ internal class Guard(
     private fun links(named: Boolean) =
         object : ConnectivityManager.NetworkCallback(if (named) FLAG_INCLUDE_LOCATION_INFO else 0) {
             override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) {
-                links[n] = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                val valid = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                // Tailscale most often loses its resolver when the network below it changes.
+                if (links.put(n, valid) != valid && valid) lookSoon()
                 if (!named) return
                 val name = wifiName((caps.transportInfo as? android.net.wifi.WifiInfo)?.ssid)
                 if (name == names[n]) return
@@ -174,7 +182,7 @@ internal class Guard(
         if (!power.isInteractive) return
         handler.removeCallbacks(appTask)
         handler.post(appTask)
-        if (!handler.hasCallbacks(tunnelTask)) handler.postDelayed(tunnelTask, TUNNEL_RETRY)
+        lookSoon()
         if (!c.prefs.getBoolean("leakAlert", true)) {
             notify.cancel(2)
             notify.cancel(3)
@@ -190,11 +198,12 @@ internal class Guard(
         health = now
         if (moved) {
             epoch++
-            failures = 0
+            dnsFailures = 0
+            routeFailures = 0
             handler.removeCallbacks(tunnelTask)
             if (next == Route.TAIL) {
                 notify.cancel(4)
-                handler.postDelayed(tunnelTask, TUNNEL_RETRY)
+                handler.postDelayed(tunnelTask, TUNNEL_SETTLE)
                 if (front && !dismissed) handler.post { command("appbreak") }
                 if (calm && !calmDismissed) handler.post { command("wifibreak") }
             }
@@ -278,34 +287,58 @@ internal class Guard(
         }
     }
 
+    /** Look at the tunnel within seconds instead of waiting for the next turn. */
+    private fun lookSoon() {
+        if (route != Route.TAIL || !power.isInteractive) return
+        handler.removeCallbacks(tunnelTask)
+        handler.postDelayed(tunnelTask, TUNNEL_RETRY)
+    }
+
     private fun probeTunnel() {
         handler.removeCallbacks(tunnelTask)
-        val on = c.prefs.getBoolean("autoBreak", true) && c.prefs.getBoolean("auto", true)
-        if (route != Route.TAIL || !on || !power.isInteractive) return
-        // A break cannot help when the phone itself has no working connection.
+        if (route != Route.TAIL || !c.prefs.getBoolean("autoBreak", true) || !power.isInteractive)
+            return
+        // Restarting cannot help when the phone itself has no working connection.
         if (links.values.none { it }) {
-            failures = 0
+            dnsFailures = 0
+            routeFailures = 0
             handler.postDelayed(tunnelTask, TUNNEL_INTERVAL)
             return
         }
         val token = epoch
-        Probe.reachable(c) { ok ->
-            if (token != epoch) return@reachable
-            if (ok == true) {
-                failures = 0
-                if (c.prefs.contains("strikes")) c.prefs.edit().remove("strikes").apply()
-            } else if (ok == false) failures++
-            val stuck = failures >= 3
+        // Opening a connection costs more than a lookup, so do it every fourth time.
+        val deep = looks++ % 4 == 0 || routeFailures > 0
+        Probe.tunnel(c, deep) { found ->
+            if (token != epoch) return@tunnel
+            when (found) {
+                Reach.OK -> {
+                    dnsFailures = 0
+                    if (deep) routeFailures = 0
+                    if (c.prefs.contains("strikes")) c.prefs.edit().remove("strikes").apply()
+                }
+                Reach.DNS -> dnsFailures++
+                Reach.ROUTE -> routeFailures++
+                Reach.LOCAL -> {}
+            }
+            val broken = dnsFailures >= 2 || routeFailures >= 3
+            val again = !broken && (found == Reach.DNS || found == Reach.ROUTE)
             handler.removeCallbacks(tunnelTask)
-            handler.postDelayed(
-                tunnelTask,
-                if (ok != false || stuck) TUNNEL_INTERVAL else TUNNEL_RETRY,
-            )
-            if (stuck) {
-                failures = 0
-                if (links.values.any { it }) command("stuck")
+            handler.postDelayed(tunnelTask, if (again) TUNNEL_RETRY else TUNNEL_INTERVAL)
+            if (broken) {
+                dnsFailures = 0
+                routeFailures = 0
+                if (links.values.any { it }) repair()
             }
         }
+    }
+
+    private fun repair() {
+        val now = SystemClock.elapsedRealtime()
+        restarts.removeAll { now - it > 600_000L }
+        if (shouldRestart(restarts, now)) {
+            restarts.add(now)
+            command("restart")
+        } else if (c.prefs.getBoolean("auto", true)) command("stuck")
     }
 
     fun announceStuck(minutes: Int) =

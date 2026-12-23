@@ -26,7 +26,7 @@ fun highlight(group: List<Entry>) =
         when {
             event.kind == Kind.ERROR -> 100
             s == "Stay disconnected" -> 95
-            s.startsWith("Tunnel stalled") || s.startsWith("App ") || s == "Wi-Fi break" -> 93
+            s.startsWith("Tunnel ") || s.startsWith("App ") || s == "Wi-Fi break" -> 93
             s == "Backup server in use" || s == "Monitor revived" -> 92
             s.startsWith("Reconnected ·") ||
                 s.startsWith("Break requested") ||
@@ -69,6 +69,7 @@ fun Context.eventTitle(row: Entry): String {
                     s == "Stay disconnected" -> R.string.stay_off_event
                     s.startsWith("Break requested") -> R.string.log_paused
                     s.startsWith("Tunnel stalled") -> R.string.log_stuck
+                    s == "Tunnel restarted" -> R.string.log_restart
                     s == "App break" -> R.string.log_app_break
                     s == "Wi-Fi break" -> R.string.log_wifi_break
                     s == "App closed" -> R.string.log_app_gone
@@ -89,6 +90,7 @@ fun Context.eventTitle(row: Entry): String {
                     s == "Protection off · no answer" -> R.string.alert_wait
                     s == "Both DNS servers failed" -> R.string.log_neither
                     s.startsWith("Monitor stopped") -> R.string.keeper_title
+                    s.startsWith("Update not") -> R.string.update_error_refused
                     s == "Protection off · write failed" -> R.string.alert_off
                     "permission" in s || "izin" in s || "izni" in s || "Shizuku" in s ->
                         R.string.log_permission

@@ -22,9 +22,9 @@
     <string name="smart_title">Otomatik koruma</string>
     <string name="battery_allow">Arka planda çalışmasına izin ver</string>
     <string name="battery_help">Pil kısıtlaması, uygulama ekranda değilken onu dondurabilir. Bu durumda DNS geçişi ve otomatik molalar gecikir. Açılan ekranda izin ver ya da “Kısıtlama yok” seçeneğini işaretle.</string>
-    <string name="stuck_toggle">Tailscale takılınca mola ver</string>
-    <string name="stuck_help">İnternet çalıştığı hâlde Tailscale yanıt vermezse özel DNS’e geçer, Tailscale’i daha sonra yeniden dener.</string>
-    <string name="stuck_needs_auto">Bunun için otomatik yeniden bağlanmayı aç.</string>
+    <string name="stuck_toggle">Tailscale takılınca düzelt</string>
+    <string name="stuck_help">Tailscale bağlıyken DNS yanıt vermezse Tailscale’i kapatıp açar. İki deneme işe yaramazsa özel DNS’e geçer, Tailscale’i sonra yeniden dener.</string>
+    <string name="stuck_needs_auto">Otomatik dönüş kapalıyken yalnız Tailscale kapatılıp açılır, özel DNS’e geçilmez.</string>
     <string name="leak_toggle">Koruma uyarıları</string>
     <string name="leak_help">Özel DNS bağlanmazsa ya da telemetri adresleri engellenmezse bildirim gönderir.</string>
     <string name="apps_title">Uygulamaya göre mola</string>

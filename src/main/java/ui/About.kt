@@ -6,9 +6,7 @@ import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 
-private const val PROJECT = "https://github.com/syaltha0/dns-harbor"
-
-private fun MainActivity.browse(address: String) {
+internal fun MainActivity.browse(address: String) {
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         .onFailure { alert(getString(R.string.failed_open)) }
 }
@@ -29,9 +27,10 @@ internal fun MainActivity.about() {
         .gravity = Gravity.CENTER
     box.label(getString(R.string.about_text), 14, muted, 12).gravity = Gravity.CENTER
 
+    updatePanel()
     val links = panel()
     sheetRow(links, "code", R.string.about_source) { browse(PROJECT) }
-    sheetRow(links, "log", R.string.about_issue) { browse("$PROJECT/issues") }
+    sheetRow(links, "log", R.string.about_issue) { browse("$PROJECT/issues/new/choose") }
 
     val legal = panel()
     legal.label(getString(R.string.license_title), 18, ink, 0, true)

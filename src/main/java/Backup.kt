@@ -37,6 +37,7 @@ private val backupFlags =
         "ascending",
         "wifiRules",
         "wifiOn",
+        "updateCheck",
     )
 
 /** Profiles are optional. A restore removes the ones missing from the file. */
