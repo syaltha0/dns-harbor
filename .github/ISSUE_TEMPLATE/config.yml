@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Guide and troubleshooting
+    url: https://github.com/syaltha0/dns-harbor/blob/main/docs/guide.md#troubleshooting
+    about: Answers to common problems with breaks, timers and permissions.
+  - name: Security problem
+    url: https://github.com/syaltha0/dns-harbor/security/policy
+    about: Please do not open a public issue for security problems.

@@ -1,0 +1,78 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please remove private details first: DNS hostnames, IP addresses, Wi-Fi names, API keys and logins.
+        For a security problem, follow the [security policy](https://github.com/syaltha0/dns-harbor/security/policy) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Connect Tailscale on mobile data
+        2. Tap "Take a 5 min break"
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DNS Harbor version
+      description: Settings → About
+      placeholder: 0.9.4
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Mobile data
+        - Wi-Fi
+        - While Tailscale is connected
+        - During a break
+        - After restarting the phone
+        - Not sure
+  - type: dropdown
+    id: permission
+    attributes:
+      label: How did you grant DNS access?
+      options:
+        - ADB
+        - Shizuku
+        - Manual mode
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: Logs → filter button → Save report. It leaves out hostnames, IP addresses and app names. Read it before you paste it.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I looked at **Settings → Setup health** and it shows nothing missing, or I described what it shows.
+          required: true
+        - label: I searched the open issues.
+          required: true
+        - label: I removed private details.
+          required: true
