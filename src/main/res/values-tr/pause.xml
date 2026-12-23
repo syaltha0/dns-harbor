@@ -1,0 +1,15 @@
+<resources>
+    <string name="stay_off_event">Tailscale kapalı</string>
+    <string name="stay_off">Ben açana kadar kapat</string>
+    <string name="cancel_return">Otomatik dönüşü iptal et</string>
+    <string name="off_notice">%1$s · Otomatik dönüş durdu</string>
+    <string name="break_duration">Mola süresi</string>
+    <string name="shorter">Bir dakika azalt</string>
+    <string name="longer">Bir dakika artır</string>
+    <string name="duration_help">Bu süre sonraki molalar için kaydedilir. Kaydetmek molayı başlatmaz.</string>
+    <string name="every_kind">Tümü</string>
+    <string name="hide_search">Aramayı kapat</string>
+    <string name="clear_category">%1$s   ·   Filtreyi kaldır</string>
+    <string name="choose_time">Mola süresini değiştir</string>
+    <string name="hold_help">Tailscale kapalı. Otomatik dönüşü sürdürmek için Özet ekranında Şimdi bağlan’a dokun.</string>
+</resources>

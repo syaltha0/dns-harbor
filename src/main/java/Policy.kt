@@ -1,0 +1,119 @@
+package app.dnsnobeti
+
+enum class Route {
+    TAIL,
+    OTHER,
+    HOME,
+    PRIVATE,
+    OFFLINE,
+}
+
+fun delayMs(minutes: Int) = minutes.coerceIn(1, 120) * 60_000L
+
+fun postpone(due: Long, now: Long) = maxOf(due, now) + delayMs(5)
+
+fun normalizeHost(input: String): String? {
+    val host = input.trim().lowercase().removePrefix("tls://").removeSuffix(".")
+    if (host.length !in 3..253 || '.' !in host || host.substringAfterLast('.').all { it.isDigit() })
+        return null
+    val label = Regex("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
+    return host.takeIf { it.split('.').all(label::matches) }
+}
+
+fun trustedDns(value: String): Boolean =
+    value.split('.').let { octets ->
+        octets.size == 4 && octets.all { it.toIntOrNull() in 0..255 && it.toInt().toString() == it }
+    }
+
+fun isTail(dns: List<String?>, ownerIsTail: Boolean) =
+    ownerIsTail || "100.100.100.100" in dns || "fd7a:115c:a1e0:0:0:0:0:53" in dns
+
+fun matchesHome(wifi: Boolean, server: String, dns: List<String?>) =
+    wifi && server.isNotBlank() && server in dns
+
+fun route(vpn: Boolean, tail: Boolean, online: Boolean, home: Boolean) =
+    when {
+        vpn && tail -> Route.TAIL
+        vpn -> Route.OTHER
+        !online -> Route.OFFLINE
+        home -> Route.HOME
+        else -> Route.PRIVATE
+    }
+
+fun deadline(path: Route, enabled: Boolean, previous: Long, now: Long, minutes: Int = 5): Long =
+    when {
+        !enabled || path == Route.TAIL || path == Route.OTHER -> 0L
+        previous > 0 -> previous
+        else -> now + delayMs(minutes)
+    }
+
+/** A missing override always inherits the main profile. */
+fun profileHost(defaultHost: String, wifiHost: String?, wifi: Boolean): String =
+    if (wifi) wifiHost?.let(::normalizeHost) ?: defaultHost else defaultHost
+
+fun remainingSeconds(deadline: Long, now: Long): Long =
+    ((deadline - now).coerceAtLeast(0L) + 999L) / 1000L
+
+fun canPause(
+    route: String,
+    enabled: Boolean,
+    auto: Boolean,
+    writable: Boolean,
+    installed: Boolean,
+) = route == Route.TAIL.name && enabled && auto && writable && installed
+
+fun nextEventLog(previous: String, timestamp: Long, status: String): String =
+    (listOf("$timestamp|$status") +
+            previous.lineSequence().filter { it.contains('|') }.take(19).toList())
+        .joinToString("\n")
+
+fun quickDurations(index: Int) =
+    when (index) {
+        1 -> listOf(5, 10, 20, 30)
+        2 -> listOf(15, 30, 60, 120)
+        else -> listOf(1, 5, 15, 30)
+    }
+
+/**
+ * Keep the pause through network loss, process restarts, stale alarms and delay edits. Clear it
+ * only on a fresh Tailscale connection, not on a queued pre-disconnect callback.
+ */
+fun keepDisconnected(held: Boolean, previous: String?, path: Route, command: String): Boolean =
+    when {
+        command == "disconnect" && path != Route.OTHER -> true
+        path == Route.TAIL && previous != Route.TAIL.name -> false
+        path == Route.TAIL && command == "break" -> false
+        else -> held
+    }
+
+enum class Health {
+    OK,
+    WAITING,
+    FAILED,
+}
+
+/**
+ * Double the pause after every failed return, so a dead tunnel is not retried every few minutes.
+ */
+fun pauseMinutes(base: Int, strikes: Int): Int {
+    val doubled = base.coerceIn(1, 120) shl (strikes - 1).coerceIn(0, 6)
+    return minOf(doubled, maxOf(base, 60)).coerceIn(1, 120)
+}
+
+/** Whether a break belongs to a selected app. A fresh Tailscale connection always ends it. */
+fun appBreak(
+    active: Boolean,
+    held: Boolean,
+    previous: String?,
+    path: Route,
+    command: String,
+): Boolean =
+    when {
+        held -> false
+        path == Route.TAIL && previous != null && previous != Route.TAIL.name -> false
+        command == "appbreak" && path in listOf(Route.TAIL, Route.PRIVATE, Route.HOME) -> true
+        command == "appgone" && path == Route.TAIL -> false
+        else -> active
+    }
+
+const val APP_RETURN_MS = 15_000L

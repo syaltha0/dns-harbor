@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="410" viewBox="0 0 1280 410" role="img" aria-labelledby="title desc">
+  <title id="title">DNS Harbor</title>
+  <desc id="desc">A lighthouse watches over a sheltered bay. Private DNS during Tailscale breaks, on Android.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1280" height="410" rx="32"/></clipPath>
+    <path id="fir" d="M0 0l-12 30 6-2-11 19 9-2-13 26h42L8 45l9 2L6 28l6 2Z"/>
+    <g id="group"><use href="#fir"/><use href="#fir" transform="translate(22 7) scale(.8)"/><use href="#fir" transform="translate(47 -19) scale(1.24)"/></g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="410" fill="#f8edd6"/>
+    <circle cx="948" cy="172" r="96" fill="#edac65"/>
+    <path fill="#fef7e5" d="M786 117h111v4H786zM1032 79h130v4h-130zM931 153h73v3h-73z"/>
+    <path fill="#b8bda5" d="M405 370l221-116 62 16 96-60 70 37 82-28 66 17 143-88 75 24 60-20v198H405Z"/>
+    <path fill="#79a397" d="M525 320l165-26 105-35 102 30 63-33 101 30 124-66 95-21v178H525Z"/>
+    <path fill="#91bbb0" d="M0 315h1280v95H0z"/>
+    <path stroke="#ffe4a5" stroke-width="6" stroke-linecap="round" d="M919 324h57m-85 11h75m-31 11h52m-108 11h49m-2 11h62m-100 11h75m-31 11h50"/>
+    <path fill="#366457" d="M994 323l79-43 89-4 118-55v117z"/>
+    <g fill="#366457"><use href="#group" x="1190" y="192"/><use href="#group" x="1220" y="171"/></g>
+    <path fill="#fff7cc" opacity=".58" d="M1108 134L765 86v75l343-6z"/>
+    <path fill="#fff6dd" stroke="#24483d" stroke-width="4" d="M1080 287l17-124h42l15 124z"/>
+    <path fill="#c3583e" d="M1092 202l48-16 4 29-56 17z"/>
+    <path fill="#203d35" d="M1086 163h64v10h-64zM1098 130h40v34h-40zM1088 130l30-31 30 31zM1112 287v-20a6 6 0 0112 0v20zM1115 238h6v13h-6zM1063 292v-11h111v11z"/>
+    <path fill="#ffd575" d="M1103 136h12v20h-12zM1120 136h12v20h-12z"/>
+    <g fill="#193f36"><path d="M0 280l111 17 125 11 175 52 174-23 131 34 92 39H0zm962 130 114-45 100-10 104-61v116z"/><use href="#group" transform="translate(1223 273) scale(1.2)"/><use href="#group" transform="translate(1150 313) scale(.8)"/></g>
+    <g fill="none" stroke="#24483d" stroke-width="4" stroke-linecap="round"><path d="M718 123q11 0 17 10 6-10 17-10m11-23q8 0 13 7 5-7 13-7m-6 39q7 0 12 7 5-7 12-7"/></g>
+    <g fill="#183d34">
+      <text x="70" y="104" font-family="Verdana,sans-serif" font-size="21" letter-spacing="5">ANDROID  /  01</text>
+      <text x="64" y="209" font-family="Georgia,serif" font-weight="bold" font-size="94" letter-spacing="-4">DNS Harbor</text>
+      <text x="70" y="259" font-family="Verdana,sans-serif" font-size="26">Private DNS during Tailscale breaks.</text>
+    </g>
+  </g>
+</svg>

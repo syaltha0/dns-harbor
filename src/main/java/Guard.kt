@@ -1,0 +1,282 @@
+package app.dnsnobeti
+
+import android.app.*
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.*
+import android.net.*
+import android.os.*
+
+private const val TUNNEL_INTERVAL = 120_000L
+private const val TUNNEL_RETRY = 10_000L
+private const val APP_INTERVAL = 2_500L
+private const val DNS_GRACE = 45_000L
+private const val CHECK_INTERVAL = 600_000L
+
+fun Context.usageAllowed(): Boolean =
+    getSystemService(AppOpsManager::class.java)!!.unsafeCheckOpNoThrow(
+        AppOpsManager.OPSTR_GET_USAGE_STATS,
+        Process.myUid(),
+        packageName,
+    ) == AppOpsManager.MODE_ALLOWED
+
+fun Context.breakApps(): Set<String> = prefs.getStringSet("breakApps", emptySet()).orEmpty()
+
+/**
+ * Watches for a stalled tunnel, missing protection and selected foreground apps. All methods run on
+ * the main thread. Periodic work stops while the screen is off.
+ */
+internal class Guard(
+    private val c: Context,
+    private val handler: Handler,
+    private val command: (String) -> Unit,
+) {
+    private val cm = c.getSystemService(ConnectivityManager::class.java)!!
+    private val power = c.getSystemService(PowerManager::class.java)!!
+    private val usage = c.getSystemService(UsageStatsManager::class.java)!!
+    private val notify = c.getSystemService(NotificationManager::class.java)!!
+
+    /** Physical networks and whether Android has validated them. */
+    private val links = mutableMapOf<Network, Boolean>()
+    private var route: Route? = null
+    private var health = Health.OK
+    private var epoch = 0
+    private var failures = 0
+    /** Last completed check for each route and DNS server. */
+    private val checked = mutableMapOf<String, Long>()
+    private var server = ""
+    private var lastEvents = 0L
+    private var top = ""
+
+    var front = false
+        private set
+
+    /** The user reconnected while a selected app was open. Respect that until the app closes. */
+    var dismissed = false
+
+    private val tunnelTask = Runnable { probeTunnel() }
+    private val appTask = Runnable { pollApps() }
+    private val healthTask = Runnable { alertHealth() }
+    private val checkTask = Runnable { checkProtection() }
+
+    private val linkCallback =
+        object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: Network, caps: NetworkCapabilities) {
+                links[n] = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+
+            override fun onLost(n: Network) {
+                links.remove(n)
+            }
+        }
+
+    private val screenReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, i: Intent) {
+                if (i.action == Intent.ACTION_SCREEN_OFF) {
+                    handler.removeCallbacks(tunnelTask)
+                    handler.removeCallbacks(appTask)
+                    setFront(false)
+                } else reload()
+            }
+        }
+
+    fun start() {
+        notify.createNotificationChannel(
+            NotificationChannel(
+                "alerts",
+                c.getString(R.string.alert_channel),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        )
+        // A NetworkRequest excludes VPNs by default.
+        cm.registerNetworkCallback(
+            NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build(),
+            linkCallback,
+            handler,
+        )
+        c.registerReceiver(
+            screenReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
+        )
+    }
+
+    fun stop() {
+        epoch++
+        cm.unregisterNetworkCallback(linkCallback)
+        c.unregisterReceiver(screenReceiver)
+        listOf(tunnelTask, appTask, healthTask, checkTask).forEach(handler::removeCallbacks)
+        listOf(2, 3, 4).forEach(notify::cancel)
+    }
+
+    /** Pick up changed preferences and restart the screen-on work. */
+    fun reload() {
+        if (!power.isInteractive) return
+        handler.removeCallbacks(appTask)
+        handler.post(appTask)
+        if (!handler.hasCallbacks(tunnelTask)) handler.postDelayed(tunnelTask, TUNNEL_RETRY)
+        if (!c.prefs.getBoolean("leakAlert", true)) {
+            notify.cancel(2)
+            notify.cancel(3)
+        }
+    }
+
+    fun changed(next: Route, now: Health, host: String) {
+        val used = if (next == Route.PRIVATE) host else ""
+        val moved = next != route || used != server
+        if (!moved && now == health) return
+        route = next
+        server = used
+        health = now
+        if (moved) {
+            epoch++
+            failures = 0
+            handler.removeCallbacks(tunnelTask)
+            if (next == Route.TAIL) {
+                notify.cancel(4)
+                handler.postDelayed(tunnelTask, TUNNEL_RETRY)
+                if (front && !dismissed) handler.post { command("appbreak") }
+            }
+        }
+        handler.removeCallbacks(healthTask)
+        handler.removeCallbacks(checkTask)
+        when (now) {
+            Health.OK -> {
+                notify.cancel(2)
+                if (next != Route.OFFLINE) handler.postDelayed(checkTask, 8_000)
+            }
+            Health.WAITING -> handler.postDelayed(healthTask, DNS_GRACE)
+            Health.FAILED -> alertHealth()
+        }
+    }
+
+    private fun alert(id: Int, title: Int, body: String) {
+        val open =
+            PendingIntent.getActivity(
+                c,
+                4,
+                Intent(c, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        notify.notify(
+            id,
+            Notification.Builder(c, "alerts")
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle(c.getString(title))
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build(),
+        )
+    }
+
+    private fun alertHealth() {
+        if (health == Health.OK) return
+        val failed = health == Health.FAILED
+        Journal.add(
+            c,
+            Kind.ERROR,
+            if (failed) "Protection off · write failed" else "Protection off · no answer",
+        )
+        if (!c.prefs.getBoolean("leakAlert", true)) return
+        alert(
+            2,
+            if (failed) R.string.alert_off else R.string.alert_wait,
+            c.getString(if (failed) R.string.alert_off_body else R.string.alert_wait_body),
+        )
+    }
+
+    private fun checkProtection() {
+        val current = "$route $server"
+        val now = SystemClock.elapsedRealtime()
+        if (!c.prefs.getBoolean("leakAlert", true)) return
+        if (now - (checked[current] ?: -CHECK_INTERVAL) < CHECK_INTERVAL) return
+        val token = epoch
+        Probe.protection(c) { results ->
+            // A route change during the check makes the answers ambiguous.
+            if (token != epoch) return@protection
+            if (results.values.none { it == Verdict.UNKNOWN }) checked[current] = now
+            val leaks = results.filterValues { it == Verdict.LEAK }.keys
+            if (leaks.isEmpty()) {
+                notify.cancel(3)
+                if (results.values.all { it == Verdict.BLOCKED })
+                    c.prefs.edit().remove("leakSeen").apply()
+            } else {
+                val seen = c.prefs.getStringSet("leakSeen", emptySet()).orEmpty()
+                if (!seen.containsAll(leaks)) {
+                    c.prefs.edit().putStringSet("leakSeen", seen + leaks).apply()
+                    alert(
+                        3,
+                        R.string.alert_leak,
+                        c.getString(R.string.alert_leak_body, leaks.size, telemetryHosts.size),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun probeTunnel() {
+        handler.removeCallbacks(tunnelTask)
+        val on = c.prefs.getBoolean("autoBreak", true) && c.prefs.getBoolean("auto", true)
+        if (route != Route.TAIL || !on || !power.isInteractive) return
+        // A break cannot help when the phone itself has no working connection.
+        if (links.values.none { it }) {
+            failures = 0
+            handler.postDelayed(tunnelTask, TUNNEL_INTERVAL)
+            return
+        }
+        val token = epoch
+        Probe.reachable(c) { ok ->
+            if (token != epoch) return@reachable
+            if (ok == true) {
+                failures = 0
+                if (c.prefs.contains("strikes")) c.prefs.edit().remove("strikes").apply()
+            } else if (ok == false) failures++
+            val stuck = failures >= 3
+            handler.removeCallbacks(tunnelTask)
+            handler.postDelayed(
+                tunnelTask,
+                if (ok != false || stuck) TUNNEL_INTERVAL else TUNNEL_RETRY,
+            )
+            if (stuck) {
+                failures = 0
+                if (links.values.any { it }) command("stuck")
+            }
+        }
+    }
+
+    fun announceStuck(minutes: Int) =
+        alert(4, R.string.stuck_title, c.getString(R.string.stuck_body, minutes))
+
+    private fun setFront(value: Boolean) {
+        if (front == value) return
+        front = value
+        if (!value) dismissed = false
+        command(if (value) "appbreak" else "appgone")
+    }
+
+    private fun pollApps() {
+        handler.removeCallbacks(appTask)
+        val chosen = c.breakApps()
+        if (chosen.isEmpty() || !c.usageAllowed()) {
+            setFront(false)
+            return
+        }
+        if (!power.isInteractive) return
+        val now = System.currentTimeMillis()
+        // Overlap the previous window because Android may publish events late.
+        val from = if (lastEvents == 0L) now - 6 * 3_600_000L else lastEvents - 5_000L
+        lastEvents = now
+        val events = usage.queryEvents(from, now)
+        val event = UsageEvents.Event()
+        while (events?.getNextEvent(event) == true) {
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) top = event.packageName
+        }
+        setFront(top in chosen)
+        handler.postDelayed(appTask, APP_INTERVAL)
+    }
+}

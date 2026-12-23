@@ -1,0 +1,15 @@
+<resources>
+    <string name="stay_off_event">Tailscale is off</string>
+    <string name="stay_off">Turn off until I reconnect</string>
+    <string name="cancel_return">Cancel automatic reconnect</string>
+    <string name="off_notice">%1$s · Auto reconnect paused</string>
+    <string name="break_duration">Break duration</string>
+    <string name="shorter">Subtract a minute</string>
+    <string name="longer">Add a minute</string>
+    <string name="duration_help">This sets the duration for future breaks. Saving does not start a break.</string>
+    <string name="every_kind">All</string>
+    <string name="hide_search">Hide search</string>
+    <string name="clear_category">%1$s   ·   Clear filter</string>
+    <string name="choose_time">Choose a different break duration</string>
+    <string name="hold_help">Tailscale is off. Tap Connect now on Home to resume automatic reconnection.</string>
+</resources>

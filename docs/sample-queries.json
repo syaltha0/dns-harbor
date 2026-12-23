@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"time_iso":"2026-01-01T09:00:00Z","domain":"example.org","dns_request_type":"A","dns_response_type":"NOERROR"},
+    {"time_iso":"2026-01-01T09:01:00Z","domain":"missing.example","dns_request_type":"AAAA","dns_response_type":"NXDOMAIN"},
+    {"time_iso":"2026-01-01T09:02:00Z","domain":"tracker.example","dns_request_type":"HTTPS","filtering_info":{"filtering_status":"BLOCKED"}}
+  ]
+}

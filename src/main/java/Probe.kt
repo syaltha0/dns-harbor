@@ -1,0 +1,178 @@
+package app.dnsnobeti
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.DnsResolver
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.system.ErrnoException
+import android.system.OsConstants
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.Executors
+
+enum class Verdict {
+    BLOCKED,
+    LEAK,
+    UNKNOWN,
+}
+
+/** Fixed public telemetry hosts. The check resolves them and never connects to them. */
+val telemetryHosts =
+    listOf(
+        "firebaselogging.googleapis.com",
+        "firebaselogging-pa.googleapis.com",
+        "app-measurement.com",
+        "tracking.miui.com",
+        "data.mistat.xiaomi.com",
+        "sdkconfig.ad.xiaomi.com",
+    )
+
+private const val CONTROL_HOST = "example.com"
+private const val NXDOMAIN = 3
+private const val REFUSED = 5
+
+/** Filters answer with an unusable address, a local block page, NXDOMAIN, REFUSED or no records. */
+fun verdict(rcode: Int, answers: List<InetAddress>): Verdict =
+    when {
+        rcode == NXDOMAIN || rcode == REFUSED -> Verdict.BLOCKED
+        rcode != 0 -> Verdict.UNKNOWN
+        answers.all(::sinkhole) -> Verdict.BLOCKED
+        else -> Verdict.LEAK
+    }
+
+fun sinkhole(a: InetAddress) =
+    a.isAnyLocalAddress ||
+        a.isLoopbackAddress ||
+        a.isSiteLocalAddress ||
+        (a is Inet6Address && (a.address[0].toInt() and 0xfe) == 0xfc)
+
+/** Without a working control lookup, a failed query says nothing about filtering. */
+fun checkResult(control: Verdict, results: Map<String, Verdict>): Map<String, Verdict> =
+    if (control == Verdict.LEAK) results else results.mapValues { Verdict.UNKNOWN }
+
+fun encodeResult(results: Map<String, Verdict>) =
+    results.entries.joinToString(";") { "${it.key}=${it.value}" }
+
+fun decodeResult(value: String): Map<String, Verdict> =
+    value
+        .split(';')
+        .mapNotNull { part ->
+            val verdict = Verdict.entries.firstOrNull { it.name == part.substringAfter('=', "") }
+            verdict?.let { part.substringBefore('=') to it }
+        }
+        .toMap()
+
+object Probe {
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+
+    private class Reply(
+        val verdict: Verdict,
+        val answers: List<InetAddress> = emptyList(),
+        /** The phone rejected the query, so it says nothing about the network. */
+        val local: Boolean = false,
+    )
+
+    /** Calls [done] exactly once on the main thread. */
+    private fun lookup(c: Context, host: String, done: (Reply) -> Unit) {
+        // DnsResolver fails with ENONET on a VPN when the network is left unspecified.
+        val network = c.getSystemService(ConnectivityManager::class.java)!!.activeNetwork
+        if (network == null) {
+            main.post { done(Reply(Verdict.UNKNOWN, local = true)) }
+            return
+        }
+        val cancel = CancellationSignal()
+        var open = true
+        fun finish(reply: Reply) {
+            if (!open) return
+            open = false
+            done(reply)
+        }
+        main.postDelayed(
+            {
+                if (open) cancel.cancel()
+                finish(Reply(Verdict.UNKNOWN))
+            },
+            6_000,
+        )
+        runCatching {
+                DnsResolver.getInstance()
+                    .query(
+                        network,
+                        host,
+                        DnsResolver.FLAG_NO_CACHE_LOOKUP,
+                        c.mainExecutor,
+                        cancel,
+                        object : DnsResolver.Callback<List<InetAddress>> {
+                            override fun onAnswer(answer: List<InetAddress>, rcode: Int) =
+                                finish(Reply(verdict(rcode, answer), answer))
+
+                            override fun onError(error: DnsResolver.DnsException) =
+                                finish(
+                                    Reply(
+                                        Verdict.UNKNOWN,
+                                        local =
+                                            (error.cause as? ErrnoException)?.errno !=
+                                                OsConstants.ETIMEDOUT,
+                                    )
+                                )
+                        },
+                    )
+            }
+            .onFailure { finish(Reply(Verdict.UNKNOWN, local = true)) }
+    }
+
+    fun protection(context: Context, done: (Map<String, Verdict>) -> Unit) {
+        val c = context.applicationContext
+        val found = mutableMapOf<String, Verdict>()
+        val all = telemetryHosts + CONTROL_HOST
+        for (host in all) lookup(c, host) { reply ->
+            found[host] = reply.verdict
+            if (found.size == all.size) {
+                val control = found.getValue(CONTROL_HOST)
+                val results = checkResult(control, telemetryHosts.associateWith(found::getValue))
+                c.prefs
+                    .edit()
+                    .putString("guardResult", encodeResult(results))
+                    .putLong("guardAt", System.currentTimeMillis())
+                    .apply()
+                val count = results.values.groupingBy { it }.eachCount()
+                val leaks = count[Verdict.LEAK] ?: 0
+                Journal.add(
+                    c,
+                    if (leaks > 0) Kind.ERROR else Kind.DNS,
+                    "Protection check · blocked=${count[Verdict.BLOCKED] ?: 0} leaks=$leaks unknown=${count[Verdict.UNKNOWN] ?: 0}",
+                )
+                done(results)
+            }
+        }
+    }
+
+    /**
+     * One uncached lookup and one TCP handshake through the current default network. The result is
+     * null when the check itself could not run.
+     */
+    fun reachable(context: Context, done: (Boolean?) -> Unit) {
+        lookup(context.applicationContext, CONTROL_HOST) { reply ->
+            if (reply.local) done(null)
+            else if (reply.verdict != Verdict.LEAK) done(false)
+            else
+                io.execute {
+                    val ok =
+                        reply.answers.take(3).any { address ->
+                            runCatching {
+                                    Socket().use {
+                                        it.connect(InetSocketAddress(address, 443), 4_000)
+                                    }
+                                }
+                                .isSuccess
+                        }
+                    main.post { done(ok) }
+                }
+        }
+    }
+}
