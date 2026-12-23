@@ -4,6 +4,9 @@
         <item name="android:windowSplashScreenBackground">#151D1A</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/beacon</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/icon_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:fontFamily">sans-serif</item>
     </style>
 </resources>

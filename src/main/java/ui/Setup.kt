@@ -9,7 +9,7 @@ import android.widget.*
 import java.util.*
 
 internal fun MainActivity.languages(box: LinearLayout) {
-    val options = row()
+    val options = grid()
     val selected = resources.configuration.locales[0].language
     listOf("en" to "English", "tr" to "Türkçe").forEachIndexed { i, (tag, title) ->
         options.weight(
@@ -19,6 +19,8 @@ internal fun MainActivity.languages(box: LinearLayout) {
                         LocaleList.forLanguageTags(tag)
                 } else {
                     prefs.edit().putString("locale", tag).apply()
+                    // The service rewrites its status in the new language.
+                    if (enabled()) watch()
                     redraw()
                 }
             },
@@ -50,7 +52,7 @@ internal fun MainActivity.setup() {
                 movement = motion
             },
             22,
-            155,
+            shape.scene(155),
         )
     val heading =
         screen.label(

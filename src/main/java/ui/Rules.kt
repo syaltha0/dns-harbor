@@ -69,6 +69,18 @@ internal fun MainActivity.automation() {
         },
         12,
     )
+    val widgets = getSystemService(android.appwidget.AppWidgetManager::class.java)
+    if (widgets?.isRequestPinAppWidgetSupported == true)
+        screen.add(
+            button(getString(R.string.widget_add)) {
+                widgets.requestPinAppWidget(
+                    ComponentName(this, HarborWidget::class.java),
+                    null,
+                    null,
+                )
+            },
+            16,
+        )
     if (Build.VERSION.SDK_INT >= 33) {
         screen.add(
             button(getString(R.string.label_add_break_tile_to_quick_settings)) {

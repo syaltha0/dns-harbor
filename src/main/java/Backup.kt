@@ -53,6 +53,9 @@ fun encodeBackup(values: Map<String, *>): String {
     }
     for (key in backupInts.keys) (values[key] as? Int)?.let { settings.put(key, it) }
     for (key in backupFlags) (values[key] as? Boolean)?.let { settings.put(key, it) }
+    (values["testHosts"] as? Set<*>)?.let { hosts ->
+        settings.put("testHosts", JSONArray(hosts.filterIsInstance<String>().sorted()))
+    }
     (values["breakApps"] as? Set<*>)?.let { apps ->
         settings.put("breakApps", JSONArray(apps.filterIsInstance<String>().sorted()))
     }
@@ -78,6 +81,14 @@ fun decodeBackup(text: String): Map<String, Any> {
         requireNotNull((settings.get(key) as? Int)?.takeIf { it in allowed })
     for (key in backupFlags.filter(settings::has)) out[key] =
         requireNotNull(settings.get(key) as? Boolean)
+    if (settings.has("testHosts")) {
+        val list = settings.getJSONArray("testHosts")
+        require(list.length() <= MAX_TEST_HOSTS)
+        out["testHosts"] =
+            (0 until list.length())
+                .map { i -> requireNotNull((list.get(i) as? String)?.let(::normalizeHost)) }
+                .toSet()
+    }
     if (settings.has("breakApps")) {
         val list = settings.getJSONArray("breakApps")
         require(list.length() <= 500)

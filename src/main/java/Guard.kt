@@ -212,7 +212,7 @@ internal class Guard(
                     alert(
                         3,
                         R.string.alert_leak,
-                        c.getString(R.string.alert_leak_body, leaks.size, telemetryHosts.size),
+                        c.getString(R.string.alert_leak_body, leaks.size, results.size),
                     )
                 }
             }

@@ -1,1 +1,7 @@
-<resources><color name="icon_background">#164D43</color></resources>
+<resources>
+    <color name="icon_background">#164D43</color>
+    <color name="widget_card">#FFFDF7</color>
+    <color name="widget_ink">#172F2A</color>
+    <color name="widget_accent">#16594A</color>
+    <color name="widget_on_accent">#F7F4EB</color>
+</resources>

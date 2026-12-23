@@ -12,7 +12,10 @@ import android.widget.*
 /**
  * The sheet uses the current app palette, including when Android and the app use different themes.
  */
-internal fun MainActivity.sheet(title: Int, content: (LinearLayout, Dialog) -> Unit) {
+internal fun MainActivity.sheet(title: Int, content: (LinearLayout, Dialog) -> Unit) =
+    sheet(getString(title), content)
+
+internal fun MainActivity.sheet(title: String, content: (LinearLayout, Dialog) -> Unit) {
     val dialog = Dialog(this, android.R.style.Theme_Material_Dialog)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
     dialog.setCanceledOnTouchOutside(true)
@@ -27,7 +30,7 @@ internal fun MainActivity.sheet(title: Int, content: (LinearLayout, Dialog) -> U
     box.background = surface(card, 28).apply { setStroke(dp(1), edge) }
     val header = row()
     header.weight(
-        text(getString(title), 23, ink, true).apply {
+        text(title, if (title.length > 28) 18 else 23, ink, true).apply {
             typeface = Typeface.create("serif", Typeface.BOLD)
             isAccessibilityHeading = true
         }
@@ -45,11 +48,10 @@ internal fun MainActivity.sheet(title: Int, content: (LinearLayout, Dialog) -> U
             addView(container)
         }
     dialog.setContentView(frame)
+    sheets.add(dialog)
+    dialog.setOnDismissListener { sheets.remove(dialog) }
     dialog.show()
-    w.setLayout(
-        minOf(resources.displayMetrics.widthPixels, dp(540)),
-        WindowManager.LayoutParams.WRAP_CONTENT,
-    )
+    w.setLayout(sheetWidth(), WindowManager.LayoutParams.WRAP_CONTENT)
     if (motion) {
         container.translationY = dp(34).toFloat()
         container.alpha = 0f
@@ -62,6 +64,8 @@ internal fun MainActivity.sheet(title: Int, content: (LinearLayout, Dialog) -> U
             .start()
     }
 }
+
+internal fun MainActivity.sheetWidth() = minOf(resources.displayMetrics.widthPixels, dp(540))
 
 internal fun MainActivity.durationSheet(current: Int, onSave: (Int) -> Unit) {
     sheet(R.string.break_duration) { box, dialog ->
@@ -97,7 +101,7 @@ internal fun MainActivity.durationSheet(current: Int, onSave: (Int) -> Unit) {
         picker.add(counter)
         picker.add(slider, 6, 48)
         box.add(picker, 15)
-        val chips = row()
+        val chips = grid()
         val presets = quickDurations(prefs.getInt("preset", 0))
         presets.forEachIndexed { i, n ->
             chips.weight(
@@ -179,7 +183,7 @@ internal fun MainActivity.confirmAction(
 ) {
     sheet(title) { box, dialog ->
         if (body != null) box.label(getString(body), 15, muted, 13)
-        val pair = row()
+        val pair = grid()
         pair.weight(button(getString(R.string.label_cancel)) { dialog.dismiss() })
         val ok =
             button(getString(positive), true) {

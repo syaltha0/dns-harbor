@@ -127,7 +127,7 @@ private fun MainActivity.profiles() {
 private fun MainActivity.appearance() {
     val look = panel()
     look.label(getString(R.string.label_appearance), 17, ink, 0, true)
-    val themes = row()
+    val themes = grid()
     listOf(
             getString(R.string.label_light),
             getString(R.string.label_dark),
@@ -229,7 +229,7 @@ private fun MainActivity.logOptions() {
         prefs.edit().putBoolean("logging", it).apply()
     }
     logging.label(getString(R.string.label_keep_events_for), 15, ink, 14, true)
-    val retention = row()
+    val retention = grid()
     listOf(1, 7, 30).forEachIndexed { i, n ->
         retention.weight(
             button(getString(R.string.days, n), prefs.getInt("days", 7) == n) {
@@ -252,7 +252,7 @@ internal fun MainActivity.permissions() {
     val perms = panel()
     perms.label(getString(R.string.label_permissions), 18, ink, 0, true)
     val method = prefs.getString("method", if (canWrite()) "adb" else "manual")
-    val methods = row()
+    val methods = grid()
     listOf("manual" to R.string.manual, "shizuku" to R.string.shizuku, "adb" to R.string.adb)
         .forEachIndexed { i, (id, name) ->
             methods.weight(

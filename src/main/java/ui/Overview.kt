@@ -21,7 +21,7 @@ internal fun MainActivity.dashboard() {
             movement = motion
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-    if (pref("landscape")) hero.add(scene, 0, if (pref("compact", false)) 86 else 132)
+    if (pref("landscape")) hero.add(scene, 0, if (pref("compact", false)) 86 else shape.scene(132))
     val body = column(16)
     hero.add(body)
     val statusLine = row()
@@ -55,6 +55,7 @@ internal fun MainActivity.dashboard() {
             }
         }
     val later = button(getString(R.string.label_5_min)) { watch("later") }
+    later.minWidth = dp(80)
     later.contentDescription = getString(R.string.label_delay_reconnection_by_five_minutes)
     val choose =
         button("") {
@@ -98,7 +99,7 @@ internal fun MainActivity.dashboard() {
             }
     controls.weight(primary)
     controls.addView(choose, LinearLayout.LayoutParams(dp(52), -2).apply { marginStart = dp(8) })
-    controls.addView(later, LinearLayout.LayoutParams(dp(80), -2).apply { marginStart = dp(8) })
+    controls.addView(later, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
     body.add(controls, 14)
     val stop = button(getString(R.string.stay_off)) { watch("disconnect") }
     body.add(stop, 8)

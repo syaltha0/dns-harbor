@@ -61,7 +61,7 @@ private fun MainActivity.actions() {
             }
         }
         categories.chunked(4).forEach { group ->
-            val line = row()
+            val line = grid()
             group.forEachIndexed { i, kind ->
                 val b =
                     button(kind?.display(this) ?: getString(R.string.every_kind)) {
@@ -115,7 +115,7 @@ private fun MainActivity.actions() {
 internal fun MainActivity.journal() {
     if (logMode < 0) logMode = if (pref("fullEvents", false)) 1 else 0
     var onFilterChanged: () -> Unit = {}
-    val tabs = row()
+    val tabs = grid()
     listOf(R.string.label_events, R.string.label_dns_queries).forEachIndexed { i, res ->
         tabs.weight(
             button(getString(res), queryMode == (i == 1)) {
@@ -126,7 +126,15 @@ internal fun MainActivity.journal() {
         )
     }
     screen.add(tabs, 12)
+    if (queryMode && queries.isEmpty() && HomeStore.exists(this)) {
+        liveQueries()
+        return
+    }
+    val week =
+        if (!queryMode && eventCategory == null && !logTools && logMode == 0) panel() else null
+    week?.visibility = View.GONE
     if (queryMode) {
+        if (queries.isEmpty()) homeIntro()
         if (queries.isEmpty()) screen.label(getString(R.string.dns_query_info), 14, muted, 14)
         val tools = row()
         tools.weight(
@@ -203,7 +211,13 @@ internal fun MainActivity.journal() {
             choice.background = surface(Color.TRANSPARENT)
             choice.isSelected = i == logMode
             choice.setTextColor(if (i == logMode) accent else muted)
-            choice.textSize = 13f
+            choice.setAutoSizeTextTypeUniformWithConfiguration(
+                9,
+                13,
+                1,
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+            )
+            choice.maxLines = 1
             choice.setPadding(0, 0, 0, 0)
             strip.weight(choice)
         }
@@ -383,8 +397,12 @@ internal fun MainActivity.journal() {
             render()
         }
         Journal.read(this) { rows ->
-            if (body.parent === screen) {
+            if (body.parent != null) {
                 events = rows
+                if (week != null && rows.isNotEmpty()) {
+                    week.visibility = View.VISIBLE
+                    weekPanel(rows, week)
+                }
                 onFilterChanged()
             }
         }

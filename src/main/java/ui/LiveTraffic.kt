@@ -189,14 +189,15 @@ internal fun MainActivity.traffic(home: Boolean): () -> Unit {
         }
     if (pref("chart")) {
         val chartHeight =
-            if (home && !pref("compact", false)) {
-                (resources.configuration.screenHeightDp - 675).coerceIn(60, 162)
+            if (home && shape.pane) (shape.height - 545 - shape.scene(132)).coerceIn(100, 260)
+            else if (home && !pref("compact", false)) {
+                (shape.height - 675).coerceIn(90, if (shape.width >= 600) 240 else 162)
             } else if (home) 48 else 90
         box.add(chart, 12, chartHeight)
     }
     if (home) {
         box.isClickable = true
-        box.setOnClickListener { switchPage(3) }
+        box.setOnClickListener { if (page != 3) switchPage(3) }
     } else box.label(getString(R.string.device_rates), 12, muted, 10)
     return {
         val rate = TrafficFeed.rates.samples.lastOrNull()

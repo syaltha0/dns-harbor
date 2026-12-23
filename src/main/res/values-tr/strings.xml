@@ -36,7 +36,7 @@
     <string name="label_off">"Kapalı"</string>
     <string name="label_dns_switching">"DNS geçişi"</string>
     <string name="label_reconnect_alarm">"Dönüş alarmı"</string>
-    <string name="label_android_provides_these_details_dns_harbor">"Bu bilgiler Android’den alınır. Uygulama test sorgusu göndermez ve trafiğini okumaz."</string>
+    <string name="label_android_provides_these_details_dns_harbor">"Bu bilgiler Android’den alınır. Trafiğinin içeriği okunmaz."</string>
     <string name="label_open_android_dns_settings">"Android DNS ayarlarını aç"</string>
     <string name="label_not_verified_alt">"Doğrulanmadı"</string>
     <string name="label_waiting_for_server">"Sunucu bekleniyor"</string>

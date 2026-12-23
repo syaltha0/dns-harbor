@@ -74,7 +74,7 @@ internal fun MainActivity.editHost(home: Boolean, wifi: Boolean = false) {
                 true
             } else false
         }
-        val controls = row()
+        val controls = grid()
         controls.weight(button(getString(R.string.label_cancel)) { dialog.dismiss() })
         controls.weight(button(getString(R.string.label_save), true) { save() }, 10)
         content.add(controls, 12)

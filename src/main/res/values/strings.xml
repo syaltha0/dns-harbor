@@ -36,7 +36,7 @@
     <string name="label_off">"Off"</string>
     <string name="label_dns_switching">"DNS switching"</string>
     <string name="label_reconnect_alarm">"Reconnect alarm"</string>
-    <string name="label_android_provides_these_details_dns_harbor">"Android provides these details. DNS Harbor does not send test queries or inspect traffic."</string>
+    <string name="label_android_provides_these_details_dns_harbor">"Android provides these details. Your traffic is not inspected."</string>
     <string name="label_open_android_dns_settings">"Open Android DNS settings"</string>
     <string name="label_not_verified_alt">"Not verified"</string>
     <string name="label_waiting_for_server">"Waiting for server"</string>

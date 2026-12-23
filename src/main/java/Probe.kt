@@ -31,6 +31,11 @@ val telemetryHosts =
         "sdkconfig.ad.xiaomi.com",
     )
 
+const val MAX_TEST_HOSTS = 10
+
+/** Hostnames the owner added to the check. */
+fun Context.testHosts(): Set<String> = prefs.getStringSet("testHosts", emptySet()).orEmpty()
+
 private const val CONTROL_HOST = "example.com"
 private const val NXDOMAIN = 3
 private const val REFUSED = 5
@@ -129,12 +134,13 @@ object Probe {
     fun protection(context: Context, done: (Map<String, Verdict>) -> Unit) {
         val c = context.applicationContext
         val found = mutableMapOf<String, Verdict>()
-        val all = telemetryHosts + CONTROL_HOST
+        val hosts = telemetryHosts + c.testHosts().sorted()
+        val all = (hosts + CONTROL_HOST).distinct()
         for (host in all) lookup(c, host) { reply ->
             found[host] = reply.verdict
             if (found.size == all.size) {
                 val control = found.getValue(CONTROL_HOST)
-                val results = checkResult(control, telemetryHosts.associateWith(found::getValue))
+                val results = checkResult(control, hosts.associateWith(found::getValue))
                 c.prefs
                     .edit()
                     .putString("guardResult", encodeResult(results))

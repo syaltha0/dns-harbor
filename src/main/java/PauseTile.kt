@@ -11,6 +11,9 @@ fun canChangeDns(c: Context) =
         PackageManager.PERMISSION_GRANTED
 
 class PauseTile : TileService(), SharedPreferences.OnSharedPreferenceChangeListener {
+    override fun getResources(): android.content.res.Resources =
+        Tongue.resources(baseContext, super.getResources())
+
     override fun onStartListening() {
         super.onStartListening()
         prefs.registerOnSharedPreferenceChangeListener(this)

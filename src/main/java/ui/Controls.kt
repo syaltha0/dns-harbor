@@ -244,9 +244,20 @@ internal fun MainActivity.showMessage(message: String) {
         }
     root.addView(
         bubble,
-        FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
-            setMargins(dp(16), 0, dp(16), dockSpace() + dp(12))
-        },
+        FrameLayout.LayoutParams(
+                if (shape.pane) dp(390) else if (shape.width >= 520) dp(460) else -1,
+                -2,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+            )
+            .apply {
+                val pane = side.visibility == View.VISIBLE
+                setMargins(
+                    if (pane) dp(shape.side) / 2 else dp(16),
+                    0,
+                    if (pane) 0 else dp(16),
+                    dockSpace() + dp(12),
+                )
+            },
     )
     fun leave() {
         if (bubble.parent == null) return

@@ -31,6 +31,9 @@ class Boot : BroadcastReceiver() {
 }
 
 class WatchService : Service() {
+    override fun getResources(): android.content.res.Resources =
+        Tongue.resources(baseContext, super.getResources())
+
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         last = ""
@@ -160,6 +163,7 @@ class WatchService : Service() {
             listOf("due", "state", "path", "routeSince", "appBreak", "strikes")
                 .forEach(edit::remove)
             edit.apply()
+            HarborWidget.refresh(this)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -446,6 +450,7 @@ class WatchService : Service() {
             )
         }
         guard.changed(path, health, selected)
+        HarborWidget.refresh(this)
     }
 
     override fun onDestroy() {

@@ -51,17 +51,14 @@ fun Context.eventTitle(row: Entry): String {
                     else -> R.string.log_net
                 }
             Kind.DNS ->
-                when (s) {
-                    "Protection check · blocked=${telemetryHosts.size} leaks=0 unknown=0" ->
-                        R.string.log_check_ok
-                    "Protection check · blocked=0 leaks=0 unknown=${telemetryHosts.size}" ->
-                        R.string.log_check_unknown
-                    "Özel DNS etkin",
-                    "Private DNS active" -> R.string.label_private_dns_active
-                    "Özel DNS bağlanıyor",
-                    "Connecting to Private DNS" -> R.string.label_connecting_to_private_dns
-                    "Güvenilen ağ",
-                    "Trusted network" -> R.string.label_trusted_network
+                when {
+                    checkPassed(s) -> R.string.log_check_ok
+                    checkUnfinished(s) -> R.string.log_check_unknown
+                    s == "Özel DNS etkin" || s == "Private DNS active" ->
+                        R.string.label_private_dns_active
+                    s == "Özel DNS bağlanıyor" || s == "Connecting to Private DNS" ->
+                        R.string.label_connecting_to_private_dns
+                    s == "Güvenilen ağ" || s == "Trusted network" -> R.string.label_trusted_network
                     else -> R.string.log_dns
                 }
             Kind.VPN ->

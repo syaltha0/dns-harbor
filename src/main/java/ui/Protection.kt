@@ -89,6 +89,16 @@ internal fun MainActivity.protectionPanel() {
             }
         }
     box.add(run, 8)
+    box.add(
+        button(getString(R.string.hosts_title)) {
+            testHostSheet {
+                // Results for the previous list would be misleading.
+                prefs.edit().remove("guardResult").apply()
+                show()
+            }
+        },
+        8,
+    )
     show()
 }
 
@@ -287,7 +297,8 @@ private fun MainActivity.appSheet(found: List<Launchable>) {
             v.parent.requestDisallowInterceptTouchEvent(true)
             false
         }
-        box.add(frame, 8, 230)
+        // Short windows still need the search field and Save on screen.
+        box.add(frame, 8, (shape.height - 330).coerceIn(110, if (shape.height > 900) 380 else 230))
         box.add(
             button(getString(R.string.label_save), true) {
                 dialog.dismiss()

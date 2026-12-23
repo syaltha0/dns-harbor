@@ -15,7 +15,8 @@ internal fun MainActivity.diagnostics() {
     val status = health.label("", 20, ink, 0, true)
     val description = health.label("", 14, muted, 5)
     protectionPanel()
-    val meter = traffic(false)
+    // The two-pane layout already shows the chart beside this page.
+    val meter = if (shape.pane) ({}) else traffic(false)
     val info = panel()
     fun field(box: LinearLayout, title: String): TextView {
         val r = row()

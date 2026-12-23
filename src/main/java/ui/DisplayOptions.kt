@@ -24,7 +24,7 @@ private fun MainActivity.choices(
     name: (Int) -> String,
 ) {
     box.label(getString(title), 16, ink, 12, true)
-    val strip = row()
+    val strip = grid()
     values.forEachIndexed { i, value ->
         val selected = prefs.getInt(key, default) == value
         val option =

@@ -80,11 +80,15 @@ class MainActivity : Activity() {
     internal val ui = Handler(Looper.getMainLooper())
     internal lateinit var screen: LinearLayout
     internal lateinit var scroll: ScrollView
+    internal lateinit var side: ScrollView
+    private lateinit var sideScreen: LinearLayout
     internal var page = 0
     internal var step = 0
     internal var previousPage = 0
     internal lateinit var dock: LinearLayout
     private var bottomInset = 0
+    internal var bottomSystem = 0
+    internal val sheets = mutableSetOf<Dialog>()
     internal val errorTone
         get() = if (dark) 0xffffb093.toInt() else 0xff9e3724.toInt()
 
@@ -115,6 +119,9 @@ class MainActivity : Activity() {
         }
 
     internal fun row() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+
+    /** Equal buttons that wrap when the window is narrow or the font is large. */
+    internal fun grid() = FitGrid(this)
 
     internal fun LinearLayout.add(v: View, top: Int = 0, h: Int = -2) {
         addView(
@@ -220,29 +227,38 @@ class MainActivity : Activity() {
 
     internal fun navigation() {
         dock.removeAllViews()
-        val order = listOf(0, 3, 1, 4)
-        val names = listOf(R.string.summary, R.string.network, R.string.rules, R.string.log)
-        val icons = listOf("home", "network", "dial", "log")
+        val order = listOf(0, 3, 1, 4).takeLast(shape.tabs)
+        val names =
+            listOf(R.string.summary, R.string.network, R.string.rules, R.string.log)
+                .takeLast(shape.tabs)
+        val icons = listOf("home", "network", "dial", "log").takeLast(shape.tabs)
+        val slim = shape.slimDock
         val base = if (dark) 0xff33423e.toInt() else 0xff203932.toInt()
         dock.background = surface(base, 60)
         for ((index, target) in order.withIndex()) {
             val selected = page == target
             val tone = if (selected) 0xff1c352f.toInt() else 0xfff2f4eb.toInt()
-            val tab = column(0)
+            val tab = if (slim) row() else column(0)
             tab.gravity = Gravity.CENTER
-            tab.minimumHeight = dp(56)
+            tab.minimumHeight = dp(if (slim) 44 else 56)
             val label = getString(names[index])
             tab.addView(Glyph(this, icons[index], tone), dp(27), dp(26))
             val name = text(label, 12, tone, selected)
             name.gravity = Gravity.CENTER
             name.maxLines = 1
+            // A fixed bar cannot grow with the system font, so size its labels in dp.
             name.setAutoSizeTextTypeUniformWithConfiguration(
-                10,
-                13,
+                9,
+                if (resources.configuration.fontScale > 1.15f) 15 else 13,
                 1,
-                android.util.TypedValue.COMPLEX_UNIT_SP,
+                android.util.TypedValue.COMPLEX_UNIT_DIP,
             )
-            tab.add(name, 1, 19)
+            if (slim)
+                tab.addView(
+                    name,
+                    LinearLayout.LayoutParams(-2, dp(20)).apply { marginStart = dp(4) },
+                )
+            else tab.add(name, 1, 19)
             tab.background =
                 android.graphics.drawable.RippleDrawable(
                     ColorStateList.valueOf(tint(Color.WHITE, 55)),
@@ -251,7 +267,7 @@ class MainActivity : Activity() {
                 )
             tab.isSelected = selected
             tab.isFocusable = true
-            tab.contentDescription = getString(R.string.nav_position, label, index + 1, 4)
+            tab.contentDescription = getString(R.string.nav_position, label, index + 1, order.size)
             name.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             tab.setOnClickListener {
                 if (pref("haptics", false))
@@ -267,18 +283,22 @@ class MainActivity : Activity() {
 
     /** Content scrolls behind the floating dock, so its end needs room to clear it. */
     private fun clearDock() {
-        screen.setPadding(dp(18), dp(18), dp(18), dp(18) + dockSpace())
+        val full = if (scroll.width > 0) scroll.width else resources.displayMetrics.widthPixels
+        val margin = maxOf(dp(18), (full - dp(if (shape.pane) 760 else Shape.READABLE)) / 2)
+        screen.setPadding(margin, dp(18), margin, dp(18) + dockSpace())
+        sideScreen.setPadding(dp(18), dp(18), dp(18), dp(18) + bottomInset)
     }
 
     internal fun goBack() {
         if (page == 2 && settingsSection >= 0) {
             settingsSection = -1
             switchPage(2)
-        } else switchPage(if (page == 2) previousPage else 0)
+        } else switchPage(if (page == 2) previousPage else homePage)
     }
 
-    internal fun topBar() {
+    internal fun topBar(page: Int = this.page, gear: Boolean = page != 2) {
         val bar = row()
+        bar.minimumHeight = dp(46)
         if (page == 2) bar.addView(icon("back", getString(R.string.label_back)) { goBack() })
         val head =
             text(
@@ -298,7 +318,7 @@ class MainActivity : Activity() {
         head.typeface = Typeface.create("serif", Typeface.BOLD)
         head.isAccessibilityHeading = true
         bar.weight(head)
-        if (page != 2)
+        if (gear)
             bar.addView(icon("settings", getString(R.string.label_settings)) { switchPage(2) })
         screen.add(bar)
     }
@@ -343,7 +363,20 @@ class MainActivity : Activity() {
         return info
     }
 
-    internal fun switchPage(target: Int, keepPosition: Boolean = false) {
+    /** Builds Home beside the current section and returns its refresh step. */
+    private fun renderSide(): () -> Unit {
+        sideScreen.removeAllViews()
+        if (!shape.pane || firstRun()) return {}
+        val section = screen
+        screen = sideScreen
+        topBar(0, true)
+        dashboard()
+        screen = section
+        return refresh
+    }
+
+    internal fun switchPage(wanted: Int, keepPosition: Boolean = false) {
+        val target = if (wanted == 0) homePage else wanted
         val y = if (keepPosition) scroll.scrollY else 0
         val direction = if (target == 0) -1 else 1
         if (target == 2 && page != 2) previousPage = page
@@ -353,14 +386,17 @@ class MainActivity : Activity() {
         screen.removeAllViews()
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backHandler)
-            if (page != 0 || firstRun() && step > 0)
+            if (page != homePage || firstRun() && step > 0)
                 onBackInvokedDispatcher.registerOnBackInvokedCallback(0, backHandler)
         }
+        placePanes()
+        val home = renderSide()
+        refresh = {}
         if (firstRun()) setup()
         else {
             dock.visibility = View.VISIBLE
             navigation()
-            topBar()
+            topBar(gear = page != 2 && !shape.pane)
             when (page) {
                 0 -> dashboard()
                 1 -> automation()
@@ -385,6 +421,11 @@ class MainActivity : Activity() {
                 .start()
         }
         scroll.post { scroll.scrollTo(0, y) }
+        val section = refresh
+        refresh = {
+            home()
+            section()
+        }
         refresh()
     }
 
@@ -403,7 +444,7 @@ class MainActivity : Activity() {
         if (firstRun() && step > 0) {
             step--
             switchPage(0)
-        } else if (page != 0) goBack() else super.onBackPressed()
+        } else if (page != homePage) goBack() else super.onBackPressed()
     }
 
     internal fun firstRun() = !prefs.getBoolean("onboarded", false)
@@ -422,7 +463,12 @@ class MainActivity : Activity() {
 
     override fun onConfigurationChanged(config: android.content.res.Configuration) {
         super.onConfigurationChanged(config)
-        if (::screen.isInitialized) redraw()
+        if (!::screen.isInitialized) return
+        placePanes()
+        redraw()
+        sheets.forEach {
+            it.window?.setLayout(sheetWidth(), WindowManager.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     internal fun redraw() {
@@ -515,8 +561,8 @@ class MainActivity : Activity() {
         root.setOnApplyWindowInsetsListener { v, w ->
             val i = w.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             v.setPadding(i.left, i.top, i.right, 0)
-            (dock.layoutParams as FrameLayout.LayoutParams).bottomMargin = i.bottom + dp(10)
-            dock.requestLayout()
+            bottomSystem = i.bottom
+            placePanes()
             bottomInset = maxOf(i.bottom, w.getInsets(WindowInsets.Type.ime()).bottom)
             clearDock()
             w
@@ -529,15 +575,18 @@ class MainActivity : Activity() {
         screen = column(18)
         scroll.addView(screen)
         root.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        side = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        sideScreen = column(18)
+        side.addView(sideScreen)
+        root.addView(side)
         dock = row()
         dock.setPadding(dp(6), dp(6), dp(6), dp(6))
         dock.elevation = dp(4).toFloat()
-        root.addView(
-            dock,
-            FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
-                setMargins(dp(16), 0, dp(16), dp(10))
-            },
-        )
+        root.addView(dock)
+        placePanes()
+        scroll.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) scroll.post { clearDock() }
+        }
         dock.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
             if (bottom - top != oldBottom - oldTop) dock.post { clearDock() }
         }
