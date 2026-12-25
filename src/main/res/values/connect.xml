@@ -20,4 +20,6 @@
     <string name="lookup_time">Answered in %1$d ms</string>
     <string name="dns_time">DNS response time</string>
     <string name="milliseconds">%1$d ms</string>
+    <string name="report_share">Share report</string>
+    <string name="report_share_now">Share</string>
 </resources>

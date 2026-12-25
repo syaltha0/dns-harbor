@@ -17,6 +17,8 @@ internal fun MainActivity.queryLabel(value: String) =
         else -> value
     }
 
+private const val SHARED_EVENTS = 400
+
 private fun MainActivity.saveLog() {
     confirmAction(
         R.string.label_diagnostic_report,
@@ -35,6 +37,25 @@ private fun MainActivity.saveLog() {
                     52,
                 )
             }
+        }
+    }
+}
+
+/** Text for a message. Android limits the size, so only the newest events are included. */
+private fun MainActivity.shareLog() {
+    confirmAction(
+        R.string.report_share,
+        R.string.label_includes_times_network_type_permissions_connection,
+        R.string.report_share_now,
+    ) {
+        Journal.read(this) { rows ->
+            if (isFinishing || isDestroyed) return@read
+            val send =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, Journal.report(this, rows.take(SHARED_EVENTS)))
+            runCatching { startActivity(Intent.createChooser(send, null)) }
+                .onFailure { alert(getString(R.string.failed_open)) }
         }
     }
 }
@@ -90,7 +111,11 @@ private fun MainActivity.actions() {
             dialog.dismiss()
             switchPage(4, true)
         }
-        sheetRow(box, "export", R.string.label_save_report) {
+        sheetRow(box, "export", R.string.report_share) {
+            dialog.dismiss()
+            shareLog()
+        }
+        sheetRow(box, "log", R.string.label_save_report) {
             dialog.dismiss()
             saveLog()
         }

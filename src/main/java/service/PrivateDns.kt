@@ -39,17 +39,39 @@ internal class PrivateDns(private val c: Context) {
     }
 
     /**
-     * Android resolves the server name of a new network in the background. When that finishes after
-     * the setting was turned off, it applies the old server to the VPN again, and no name resolves
-     * any more. Writing the setting once more makes Android read the current value.
+     * Puts the owner's setting back for Tailscale, with one exception. A fixed private DNS server
+     * cannot be reached from a tunnel without a default route, and then no name resolves at all.
+     * Such a setting is paused until the next break and restored when switching is turned off.
+     */
+    fun restoreForTunnel(full: Boolean) {
+        val p = c.prefs
+        val own = if (p.contains("original")) p.getString("original", null) else read(MODE)
+        if (own != "hostname" || full) {
+            restore()
+            return
+        }
+        if (!p.contains("original")) {
+            val server = read(SERVER)
+            check(
+                p.edit()
+                    .putString("original", own)
+                    .putString("oldHost", server)
+                    .putString("applied", server)
+                    .commit()
+            )
+        }
+        write(MODE, "off")
+    }
+
+    /**
+     * Reports the unchanged setting as changed, so that Android reads it again. This helps twice:
+     * - Android resolves the server name of a new network in the background. When that finishes
+     *   after the setting was turned off, the old server is applied to the VPN and no name
+     *   resolves.
+     * - After failed attempts Android waits longer and longer before it tries a server again.
      */
     fun remind() {
-        val mode = read(MODE) ?: return
-        if (mode == "hostname") return
-        runCatching {
-            Global.putString(c.contentResolver, MODE, if (mode == "off") "opportunistic" else "off")
-        }
-        runCatching { Global.putString(c.contentResolver, MODE, mode) }
+        runCatching { c.contentResolver.notifyChange(Global.getUriFor(MODE), null) }
     }
 
     /** Leaves the setting alone when somebody changed the server in the meantime. */

@@ -16,6 +16,9 @@ fun Context.startWatch() = startForegroundService(Intent(this, WatchService::cla
 /** When to repeat the DNS setting after Tailscale connects. See [PrivateDns.remind]. */
 private val REMINDERS = longArrayOf(1_000, 3_000, 8_000)
 
+/** How long to wait for private DNS before Android is asked to try again. */
+private const val RETRY_AFTER = 10_000L
+
 /** Commands that ask Tailscale to disconnect. */
 private val breakCommands =
     setOf("break", "disconnect", "stuck", "appbreak", "wifibreak", "restart")
@@ -48,6 +51,7 @@ class WatchService : Service() {
     private var shown = ""
     private var lastNetwork = ""
     private var lastRequest = 0L
+    private var settled = false
 
     private var spare = Spare.MAIN
     private var spareAt = 0L
@@ -55,6 +59,14 @@ class WatchService : Service() {
     private var serverInUse = ""
     private val spareTask = Runnable { refresh() }
     private val returnTask = Runnable { tryMainServer() }
+    private var retrying = false
+    private val retryTask =
+        object : Runnable {
+            override fun run() {
+                dns.remind()
+                handler.postDelayed(this, 3 * RETRY_AFTER)
+            }
+        }
 
     override fun getResources(): Resources = Tongue.resources(baseContext, super.getResources())
 
@@ -244,7 +256,12 @@ class WatchService : Service() {
         var status = describe(path, answered, server == main)
         var health = if (path != Route.PRIVATE || answered) Health.OK else Health.WAITING
         try {
-            if (path == Route.PRIVATE) dns.use(server) else if (path != Route.OFFLINE) dns.restore()
+            when (path) {
+                Route.PRIVATE -> dns.use(server)
+                Route.TAIL -> dns.restoreForTunnel(net.fullTunnel)
+                Route.OFFLINE -> {}
+                else -> dns.restore()
+            }
         } catch (e: RuntimeException) {
             health = Health.FAILED
             status = Status.DNS_FAILED
@@ -267,10 +284,12 @@ class WatchService : Service() {
             // One quick retry, then the normal delay.
             if (plan.bounce && prefs.getBoolean("auto", true)) prefs.edit().remove("bounce").apply()
         }
-        if (path == Route.TAIL && previous != Route.TAIL.name) {
+        // A new process may have missed the moment when Tailscale connected.
+        if (path == Route.TAIL && (previous != Route.TAIL.name || !settled)) {
             handler.removeCallbacks(remindTask)
             for (delay in REMINDERS) handler.postDelayed(remindTask, delay)
         }
+        settled = true
         save(status, path, previous, due, now, net.vpn)
 
         val end = prefs.getLong("visitEnd", 0)
@@ -280,6 +299,11 @@ class WatchService : Service() {
         if (next != null) handler.postDelayed(update, next - now)
         if (plan.connect && !plan.auto) handler.postDelayed(update, 4_000)
         show(status, path, due, held, plan)
+        if (retrying != (health == Health.WAITING)) {
+            retrying = !retrying
+            handler.removeCallbacks(retryTask)
+            if (retrying) handler.postDelayed(retryTask, RETRY_AFTER)
+        }
         guard.changed(path, health, server)
         if (path == Route.PRIVATE) considerSpare(health, server, now)
         else {

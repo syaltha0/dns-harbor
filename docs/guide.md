@@ -6,7 +6,7 @@
 
 | Connection | DNS | Return to Tailscale |
 | --- | --- | --- |
-| Tailscale active | Your previous Android setting | No timer |
+| Tailscale active | Tailscale's DNS. Your previous Android setting returns, but a fixed private DNS server stays paused. | No timer |
 | Mobile data | Your default private DNS server | After 1–120 minutes |
 | Wi-Fi | Your Wi-Fi server, or the default one | Same timer |
 | Trusted Wi-Fi | The network's own DNS | Same timer |
@@ -83,7 +83,7 @@ adb shell am broadcast -n app.dnsnobeti/.AutomationReceiver \
 
 ## Logs and backup
 
-The log keeps up to 3,000 events for 1, 7 or 30 days, and the weekly summary is calculated from it. Reports leave out hostnames, IP addresses and app names. Review a report before sharing it.
+The log keeps up to 3,000 events for 1, 7 or 30 days, and the weekly summary is calculated from it. You can save the full report or share the newest 400 events as text. Reports include the device maker and leave out hostnames, IP addresses and app names. Review a report before sharing it.
 
 **Settings → Backup** saves DNS servers and preferences to a JSON file. The file contains your DNS hostname, so keep it private. A backup can be restored during first setup.
 
@@ -106,12 +106,12 @@ When a new release is published, a notification and a line on Home open the upda
 
 ## Troubleshooting
 
-- **DNS stops working on one network.** It may block DNS-over-TLS on TCP 853. Turn off switching in Rules. The app does not fall back to another resolver on its own.
-- **Tailscale is connected but no website opens.** Android 12 can keep using the private DNS server of the break after it was turned off. The app repeats the setting after every connection to prevent this. If it still happens, turn on **Repair Tailscale when it stalls**.
-- **Do not turn on Private DNS yourself while Tailscale is connected.** Without an exit node, Android then has no route to the DNS server.
+- **DNS stops working on one network.** It may block DNS-over-TLS on TCP 853. The app asks Android to try again after 10 seconds and then every 30 seconds. Turn off switching in Rules. The app does not fall back to another resolver on its own.
+- **Tailscale is connected but no website opens.** Android 12 can keep using the private DNS server of the break after it was turned off. The app reminds Android of the current setting after every connection to prevent this. If it still happens, turn on **Repair Tailscale when it stalls**.
+- **Your own Private DNS server is off while Tailscale is connected.** Without an exit node, Android has no route to it from the tunnel and no name would resolve. The app pauses such a setting and restores it when you turn off DNS switching.
 - **Tailscale is shown as another VPN.** Keep Tailscale DNS enabled so the app can recognize it.
 - **The timer runs late.** Check exact alarms, battery restrictions and auto-start settings.
-- **An internal hostname stops resolving.** Check whether Private DNS was already set before the first break. The app restores that choice.
+- **An internal hostname stops resolving.** During a break your private DNS server answers, and it does not know the names of your tailnet or home network. They work again when Tailscale is connected.
 
 ## Development
 

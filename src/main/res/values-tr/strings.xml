@@ -123,7 +123,7 @@
     <string name="label_up_to_4_mb_and_5000">"En çok 4 MB ve 5.000 satır. Sorgular bellekte kalır ve destek raporuna eklenmez."</string>
     <string name="label_save_report">"Rapor kaydet"</string>
     <string name="label_diagnostic_report">"Tanılama raporu"</string>
-    <string name="label_includes_times_network_type_permissions_connection">"Kayıt zamanları, ağ türü, izinler, bağlantı değişiklikleri ve hata kodları eklenir. Adresler ve içe aktarılan sorgular eklenmez."</string>
+    <string name="label_includes_times_network_type_permissions_connection">"Kayıt zamanları, ağ türü, cihazın markası, izinler, bağlantı değişiklikleri ve hata kodları eklenir. Adresler ve içe aktarılan sorgular eklenmez."</string>
     <string name="label_choose_file">"Dosya seç"</string>
     <string name="label_delete_all_events">"Tüm olaylar silinsin mi?"</string>
     <string name="label_delete">"Sil"</string>

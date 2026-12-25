@@ -107,7 +107,11 @@ object Journal {
 
     fun report(c: Context, rows: List<Entry>): String = buildString {
         appendLine(
-            "DNS Harbor · ${c.packageManager.getPackageInfo(c.packageName,0).versionName} · API ${Build.VERSION.SDK_INT}"
+            "DNS Harbor · ${c.packageManager.getPackageInfo(c.packageName,0).versionName} · API ${Build.VERSION.SDK_INT} · ${Build.MANUFACTURER}"
+        )
+        val check = decodeResult(c.prefs.getString("guardResult", "").orEmpty()).values
+        appendLine(
+            "Last check blocked=${check.count { it == Verdict.BLOCKED }}/${check.size} on ${c.prefs.getString("guardPath", "")} cause=${c.prefs.getString("guardCause", null)} startsAlone=${Keeper.startsAlone(c)}"
         )
         appendLine(
             "DNS permission=${canChangeDns(c)} exactAlarm=${c.getSystemService(AlarmManager::class.java)!!.canScheduleExactAlarms()} notifications=${c.getSystemService(NotificationManager::class.java)!!.areNotificationsEnabled()}"

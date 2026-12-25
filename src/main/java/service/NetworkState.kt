@@ -20,6 +20,14 @@ internal class NetworkState(
     val vpn = over(NetworkCapabilities.TRANSPORT_VPN)
     val wifi = over(NetworkCapabilities.TRANSPORT_WIFI)
     val cellular = over(NetworkCapabilities.TRANSPORT_CELLULAR)
+    /** The VPN carries all IPv4 traffic, as with a Tailscale exit node. */
+    val fullTunnel =
+        vpn &&
+            link?.routes.orEmpty().any {
+                it.isDefaultRoute &&
+                    it.destination.address is java.net.Inet4Address &&
+                    it.`interface` != null
+            }
     val servers = link?.dnsServers.orEmpty().map { it.hostAddress }
     val tail = isTail(servers, caps?.ownerUid == tailscale)
     private val validated = has(NetworkCapabilities.NET_CAPABILITY_VALIDATED)

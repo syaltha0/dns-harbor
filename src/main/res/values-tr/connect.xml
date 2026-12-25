@@ -20,4 +20,6 @@
     <string name="lookup_time">%1$d ms içinde yanıtlandı</string>
     <string name="dns_time">DNS yanıt süresi</string>
     <string name="milliseconds">%1$d ms</string>
+    <string name="report_share">Raporu paylaş</string>
+    <string name="report_share_now">Paylaş</string>
 </resources>

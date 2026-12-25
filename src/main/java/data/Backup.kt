@@ -8,6 +8,7 @@ private const val BACKUP_FORMAT = "dns-harbor-settings"
 private val backupInts =
     mapOf(
         "minutes" to (1..120).toList(),
+        "visitMinutes" to (1..120).toList(),
         "theme" to (0..2).toList(),
         "color" to (0..9).toList(),
         "days" to listOf(1, 7, 30),

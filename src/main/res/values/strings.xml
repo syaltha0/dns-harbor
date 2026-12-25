@@ -123,7 +123,7 @@
     <string name="label_up_to_4_mb_and_5000">"Up to 4 MB and 5,000 entries. Queries stay in memory and are excluded from reports."</string>
     <string name="label_save_report">"Save report"</string>
     <string name="label_diagnostic_report">"Diagnostic report"</string>
-    <string name="label_includes_times_network_type_permissions_connection">"Includes times, network type, permissions, connection changes and error codes. Addresses and imported queries are excluded."</string>
+    <string name="label_includes_times_network_type_permissions_connection">"Includes times, network type, the device maker, permissions, connection changes and error codes. Addresses and imported queries are excluded."</string>
     <string name="label_choose_file">"Choose file"</string>
     <string name="label_delete_all_events">"Delete all events?"</string>
     <string name="label_delete">"Delete"</string>
