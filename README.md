@@ -4,6 +4,7 @@
 </picture>
 
 <p align="center">
+  <a href="https://github.com/syaltha0/dns-harbor/releases/latest"><img src="https://img.shields.io/github/v/release/syaltha0/dns-harbor?color=16594a" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-16594a" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android-12%2B-16594a" alt="Android 12 or later">
   <a href="https://github.com/syaltha0/dns-harbor/actions/workflows/android.yml"><img src="https://github.com/syaltha0/dns-harbor/actions/workflows/android.yml/badge.svg" alt="Android checks"></a>
@@ -26,7 +27,7 @@ Tailscale can filter your phone's DNS through your own server. Turn it off for a
 
 ## Get started
 
-There is no packaged release yet. [Build the app](#build), then:
+Download the APK from the [latest release](https://github.com/syaltha0/dns-harbor/releases/latest) and install it, then:
 
 1. Install [Tailscale](https://tailscale.com/download/android) and connect once.
 2. Open DNS Harbor and enter a DNS-over-TLS hostname, or pick the public AdGuard preset.
