@@ -10,6 +10,7 @@ enum class Status(val text: Int, val log: String, val good: Boolean = false) {
     BACKUP(R.string.spare_active, "Backup DNS active", true),
     HOME(R.string.label_trusted_network, "Trusted network", true),
     WAITING(R.string.label_connecting_to_private_dns, "Connecting to Private DNS"),
+    PLAIN(R.string.plain_state, "Private DNS turned off"),
     OTHER_VPN(R.string.label_another_vpn_is_active_alt, "Another VPN is active"),
     OFFLINE(R.string.label_waiting_for_network, "Waiting for network"),
     CONNECTING(R.string.label_connecting_to_tailscale, "Connecting to Tailscale"),

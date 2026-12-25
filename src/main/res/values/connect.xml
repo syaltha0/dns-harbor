@@ -22,4 +22,8 @@
     <string name="milliseconds">%1$d ms</string>
     <string name="report_share">Share report</string>
     <string name="report_share_now">Share</string>
+    <string name="plain_state">Private DNS is off</string>
+    <string name="plain_start">Turn off private DNS</string>
+    <string name="plain_end">Turn on private DNS</string>
+    <string name="plain_hint">Telemetry is not blocked. Protection returns when Tailscale reconnects.</string>
 </resources>

@@ -252,12 +252,19 @@ class WatchService : Service() {
         if (command in breakCommands && pausable) disconnect(command, plan.minutes)
         if (command == "appgone" && plan.app) Journal.add(this, Kind.VPN, "App closed")
 
+        val wasPlain = prefs.getBoolean("plainDns", false)
+        val plain = plainDns(wasPlain, previous, path, command)
+        if (plain != wasPlain) prefs.edit().putBoolean("plainDns", plain).apply()
+        val private = path == Route.PRIVATE && !plain
+
         val answered = net.answers(server)
-        var status = describe(path, answered, server == main)
-        var health = if (path != Route.PRIVATE || answered) Health.OK else Health.WAITING
+        var status =
+            if (path == Route.PRIVATE && plain) Status.PLAIN
+            else describe(path, answered, server == main)
+        var health = if (!private || answered) Health.OK else Health.WAITING
         try {
             when (path) {
-                Route.PRIVATE -> dns.use(server)
+                Route.PRIVATE -> if (plain) dns.turnOff() else dns.use(server)
                 Route.TAIL -> dns.restoreForTunnel(net.fullTunnel)
                 Route.OFFLINE -> {}
                 else -> dns.restore()
@@ -304,8 +311,8 @@ class WatchService : Service() {
             handler.removeCallbacks(retryTask)
             if (retrying) handler.postDelayed(retryTask, RETRY_AFTER)
         }
-        guard.changed(path, health, server)
-        if (path == Route.PRIVATE) considerSpare(health, server, now)
+        guard.changed(path, health, if (plain) "" else server)
+        if (private) considerSpare(health, server, now)
         else {
             handler.removeCallbacks(spareTask)
             badSince = 0L

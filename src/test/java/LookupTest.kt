@@ -77,6 +77,16 @@ class LookupTest {
     }
 
     @Test
+    fun plainDnsEndsWithTailscale() {
+        assertTrue(plainDns(false, "PRIVATE", Route.PRIVATE, "dnsoff"))
+        assertFalse(plainDns(false, "TAIL", Route.TAIL, "dnsoff"))
+        assertTrue(plainDns(true, "PRIVATE", Route.OFFLINE, ""))
+        assertTrue(plainDns(true, "PRIVATE", Route.PRIVATE, "connect"))
+        assertFalse(plainDns(true, "PRIVATE", Route.PRIVATE, "dnson"))
+        assertFalse(plainDns(true, "PRIVATE", Route.TAIL, ""))
+    }
+
+    @Test
     fun timedConnection() {
         assertEquals(60_100L, visitEnd(0, "visit", 1, 100))
         assertEquals(60_100L, visitEnd(60_100, "", 0, 5_000))

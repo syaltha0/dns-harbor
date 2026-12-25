@@ -22,4 +22,8 @@
     <string name="milliseconds">%1$d ms</string>
     <string name="report_share">Raporu paylaş</string>
     <string name="report_share_now">Paylaş</string>
+    <string name="plain_state">Özel DNS kapalı</string>
+    <string name="plain_start">Özel DNS’i kapat</string>
+    <string name="plain_end">Özel DNS’i aç</string>
+    <string name="plain_hint">Telemetri engellenmiyor. Tailscale bağlanınca koruma geri gelir.</string>
 </resources>

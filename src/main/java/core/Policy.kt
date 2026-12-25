@@ -152,3 +152,15 @@ fun visitEnd(current: Long, command: String, minutes: Int, now: Long): Long =
         in visitEnders -> 0L
         else -> current
     }
+
+/**
+ * Whether private DNS stays off during this break as well. A fresh Tailscale connection ends it, so
+ * the next break is protected again.
+ */
+fun plainDns(active: Boolean, previous: String?, path: Route, command: String): Boolean =
+    when {
+        command == "dnson" -> false
+        path == Route.TAIL && previous != Route.TAIL.name -> false
+        command == "dnsoff" && path == Route.PRIVATE -> true
+        else -> active
+    }

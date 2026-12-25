@@ -14,6 +14,7 @@
 
 - **Turn off until I reconnect** cancels the timer. The choice survives restarts and network changes.
 - **Connect for a while** appears when Tailscale is off until you reconnect. Tailscale connects for the time you choose and turns off again. **Stay connected** cancels the end.
+- **Turn off private DNS** appears on Home during a break. Queries then go to the network's own DNS server and nothing is filtered. It ends when you turn private DNS on again or when Tailscale reconnects, so the next break is protected.
 - **Breaks for apps** need Android usage access. Tailscale returns 15 seconds after you leave the app. Detection takes a few seconds.
 - **Wi-Fi rules** turn Tailscale off on the networks you choose and request a reconnect 15 seconds after you leave. You can also turn it on for every other network. Reconnecting by hand is respected until you leave that network.
 - The app asks Tailscale to reconnect. It cannot force the VPN if Android blocks background work or Tailscale needs a sign-in.

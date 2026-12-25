@@ -50,13 +50,19 @@ internal class PrivateDns(private val c: Context) {
             restore()
             return
         }
+        turnOff()
+    }
+
+    /** Turns private DNS off. The owner's own setting is kept for [restore]. */
+    fun turnOff() {
+        val p = c.prefs
         if (!p.contains("original")) {
             val server = read(SERVER)
             check(
                 p.edit()
-                    .putString("original", own)
+                    .putString("original", read(MODE) ?: "off")
                     .putString("oldHost", server)
-                    .putString("applied", server)
+                    .putString("applied", server.orEmpty())
                     .commit()
             )
         }
@@ -78,7 +84,7 @@ internal class PrivateDns(private val c: Context) {
     fun restore() {
         val p = c.prefs
         if (!p.contains("original")) return
-        if (read(SERVER) == p.getString("applied", p.getString("host", ""))) {
+        if (read(SERVER).orEmpty() == p.getString("applied", p.getString("host", ""))) {
             write(MODE, p.getString("original", "off"))
             write(SERVER, p.getString("oldHost", null))
         }

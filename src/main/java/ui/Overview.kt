@@ -103,7 +103,8 @@ internal fun MainActivity.dashboard() {
     controls.addView(later, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
     body.add(controls, 14)
     val stop = button(getString(R.string.stay_off)) { watch("disconnect") }
-    body.add(stop, 8)
+    val more = grid()
+    more.weight(stop)
     val visit =
         button(getString(R.string.visit_start)) {
             durationSheet(
@@ -116,7 +117,10 @@ internal fun MainActivity.dashboard() {
                 watch("visit", it)
             }
         }
-    body.add(visit, 8)
+    more.weight(visit, 8)
+    val dns = button("") { watch(if (prefs.getBoolean("plainDns", false)) "dnson" else "dnsoff") }
+    more.weight(dns, 8)
+    body.add(more, 8)
     updateNotice(body)
     healthNotice(body)
     val leaks = leakNotice(body)
@@ -132,6 +136,7 @@ internal fun MainActivity.dashboard() {
                 remainingSeconds(prefs.getLong("visitEnd", 0), SystemClock.elapsedRealtime())
             else 0L
         val held = pref("stayOff", false)
+        val plain = pref("plainDns", false)
         val forApp = pref("appBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
         val calm = pref("wifiBreak", false) && path in listOf("HOME", "PRIVATE") && left == 0L
         val paused = held && path in listOf("HOME", "PRIVATE", "OFFLINE")
@@ -179,6 +184,7 @@ internal fun MainActivity.dashboard() {
                 !ready -> getString(R.string.label_choose_a_server_and_check_the)
                 !enabled() -> getString(R.string.label_using_android_dns_settings)
                 !valid -> getString(R.string.label_android_has_not_verified_internet_access)
+                plain && path == "PRIVATE" -> getString(R.string.plain_hint)
                 paused -> getString(R.string.off_notice, state)
                 forApp -> getString(R.string.app_break_hint)
                 calm -> getString(R.string.wifi_break_hint)
@@ -223,6 +229,8 @@ internal fun MainActivity.dashboard() {
         hint.visibility =
             if (paused || forApp || calm || visitLeft > 0 || pref("hints") || !healthy) View.VISIBLE
             else View.GONE
+        dns.visibility = if (enabled() && ready && path == "PRIVATE") View.VISIBLE else View.GONE
+        dns.text = getString(if (plain) R.string.plain_end else R.string.plain_start)
         leaks()
         meter?.invoke()
     }

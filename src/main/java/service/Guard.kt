@@ -273,6 +273,8 @@ internal class Guard(
         val current = "$route $server"
         val now = SystemClock.elapsedRealtime()
         if (!c.prefs.getBoolean("leakAlert", true)) return
+        // The owner turned private DNS off, so open addresses are no news.
+        if (route == Route.PRIVATE && server.isEmpty()) return
         if (now - (checked[current] ?: -CHECK_INTERVAL) < CHECK_INTERVAL) return
         val token = epoch
         Probe.protection(c) { results ->

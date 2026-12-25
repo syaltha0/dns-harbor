@@ -61,6 +61,7 @@ fun Context.eventTitle(row: Entry): String {
                         R.string.label_private_dns_active
                     s == "Özel DNS bağlanıyor" || s == "Connecting to Private DNS" ->
                         R.string.label_connecting_to_private_dns
+                    s == "Private DNS turned off" -> R.string.plain_state
                     s == "Güvenilen ağ" || s == "Trusted network" -> R.string.label_trusted_network
                     else -> R.string.log_dns
                 }
